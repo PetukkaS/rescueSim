@@ -1,0 +1,5 @@
+node_modules/
+dist/
+THESIS.pdf
+.thesis-extract.txt
+.smoke/
