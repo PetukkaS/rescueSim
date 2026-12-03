@@ -1,0 +1,45 @@
+# Verification records
+
+Records of what was checked for each release. They are not a validation of the model for operational or medical use.
+
+## v0.2.1 (3 December 2026)
+
+Licensing and documentation release. The only source changes are the version string and a licence line in the help dialog.
+
+Release content verified at commit `43e522fb3f04b3686398cc24f8c2613ea93877d2`. The `v0.2.1` tag is on a later commit that adds this record.
+
+| Check | Result |
+|---|---|
+| `npm ci`, `npm test` (63 tests), `npm run typecheck`, `npm run build`, local, Windows, Node 26 | Pass |
+| `npm audit` | 0 vulnerabilities |
+| `LICENSE.md` against `PolyForm-Noncommercial-1.0.0.md` at tag `1.0.0` of `polyformproject/polyform-licenses` | Identical (same git blob hash) |
+| GitHub Actions [run 47087394480](https://github.com/PetukkaS/rescueSim/actions/runs/47087394480): build, tests, deploy | Pass |
+| Public site, Chrome on desktop: load, map tiles, attribution, Web Worker, reload, back navigation, address without trailing slash, large-playback warning, third-party notices, private files not served | Pass |
+| Public site: version 0.2.1 and licence line in help; multi-stage operation with playback | Pass |
+| Public site: console, page and network errors | None |
+
+The wider browser checks listed under v0.2.0 were not repeated. No comprehensive review was done for this release.
+
+## v0.2.0 (3 December 2026)
+
+Commit `08aad48c68e232d57f3ddc5497f5599d815f77dc`, [run 47043326560](https://github.com/PetukkaS/rescueSim/actions/runs/47043326560).
+
+| Check | Result |
+|---|---|
+| `npm ci`, 63 tests, typecheck, build | Pass |
+| `npm audit` | 0 vulnerabilities |
+| v0.1.0 golden outputs reproduced (`src/model/compat.test.ts`), locally and in CI on Linux | Pass |
+| Public site, Chrome 158: presets in coverage and operation, playback, inspector, JSON and CSV downloads, scenario export and import, rejection of malformed files, comparison, placement, generator, themes, panels, progress and cancel, 40,000-cell grid, workload refusal | Pass |
+| Identical CSV with 1, 4 and 8 workers | Pass |
+| Attribution visible at desktop, laptop, tablet and phone sizes (emulated) | Pass |
+
+One independent review and one correction round preceded the release. The corrections and the release-preparation changes were not independently re-reviewed.
+
+The browser scripts used for these checks are not in the repository.
+
+## Not verified
+
+- Browsers other than Chrome; real phones, tablets and touch input.
+- Screen readers; measured text contrast.
+- Reproduction of the thesis figures.
+- Large runs on low-memory devices.
