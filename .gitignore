@@ -16,3 +16,6 @@ BUILD_PROMPT.md
 .claude/
 .vscode/
 .idea/
+
+# Local agent handover with private context
+HANDOVER.local.md

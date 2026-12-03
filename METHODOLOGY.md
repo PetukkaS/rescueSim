@@ -1,4 +1,4 @@
-﻿# Methodology (engine 0.2.0, schema 2)
+﻿# Methodology (engine 0.2.1, schema 2)
 
 RescueSim is an experimental educational model. Aircraft performance, facilities, capacities, durations and medical probabilities are illustrative or historical model inputs. Nothing here is a validated operational, flight or clinical estimate.
 
@@ -105,7 +105,7 @@ The scenario seed drives generation; the simulation seed drives everything else.
 
 Policy comparison uses matched patients and matched settings. Weather and delay are keyed to aircraft and sortie number, so policies that assign work differently can meet different delays.
 
-With no medical demand and no new fields, engine 0.2.0 reproduces the recorded 0.1.0 coverage and operation outputs exactly (see `src/model/compat.test.ts`). When a schema 1 file is imported, a refuel flag on an evacuation destination or rescue origin is cleared, because v0.1 ignored it.
+With no medical demand and no new fields, engine 0.2.x reproduces the recorded 0.1.0 coverage and operation outputs exactly (see `src/model/compat.test.ts`). When a schema 1 file is imported, a refuel flag on an evacuation destination or rescue origin is cleared, because v0.1 ignored it.
 
 ## Reading the results
 

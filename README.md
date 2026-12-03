@@ -4,7 +4,7 @@ RescueSim is an experimental scientific demonstrator of probabilistic helicopter
 
 > **Not a validated operational or medical planning system.** Do not use it for rescue planning, flight dispatch, emergency advice, medical decisions or aircraft performance decisions.
 
-**Live application:** https://petukkas.github.io/rescueSim/ · v0.2.0 is a public pre-release.
+**Live application:** https://petukkas.github.io/rescueSim/ · v0.2.1 is a public pre-release. Source-available under a [noncommercial licence](#licence).
 
 ## Relationship to the thesis
 
@@ -53,7 +53,7 @@ npm run preview
 
 Scenarios are saved in browser storage and can be imported and exported as JSON. Schema 2 is current; schema 1 files from v0.1 still import. Appearance follows the system or can be set to light or dark.
 
-See [Methodology](METHODOLOGY.md), [Performance](docs/PERFORMANCE.md), [Roadmap](ROADMAP.md) and [Third-party notices](public/THIRD_PARTY_NOTICES.txt).
+See [Methodology](METHODOLOGY.md), [Performance](docs/PERFORMANCE.md), [Roadmap](ROADMAP.md), [Changelog](CHANGELOG.md), [Verification](docs/VERIFICATION.md) and [Third-party notices](public/THIRD_PARTY_NOTICES.txt).
 
 ## Known limitations
 
@@ -64,6 +64,21 @@ See [Methodology](METHODOLOGY.md), [Performance](docs/PERFORMANCE.md), [Roadmap]
 - Small operation batches are slower than in v0.1; see [Performance](docs/PERFORMANCE.md).
 - Text contrast has not been formally measured, and screen readers and touch devices have not been tested.
 - No terrain, airspace, weather forecast, crew duty limits, ground transport network or hazard propagation.
+
+## Licence
+
+RescueSim is **source-available, not open-source**.
+
+Copyright 2026 Petri Suurnäkki. From v0.2.1 it is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Copies must include those terms or their URL, and the `Required Notice:` line in [NOTICE](NOTICE).
+
+- Noncommercial use, research and experimentation are permitted on the terms of the licence.
+- The licence also treats use by educational institutions, public research, public safety or health, environmental protection, charitable and government organizations as noncommercial, regardless of their funding.
+- It does not permit commercial use. Ask the copyright holder for separate permission.
+- This is a summary; the licence text governs. Nothing in it makes the software fit for operational or medical use.
+
+**Earlier versions.** v0.1.0 and v0.2.0 were published without a licence file, and the author granted no licence with them. Adopting this licence does not revoke or change any rights anyone already has in those versions, including those arising from GitHub's Terms of Service for public repositories.
+
+**Third-party material** is not covered by this licence and keeps its own terms: the libraries listed in [Third-party notices](public/THIRD_PARTY_NOTICES.txt), development dependencies, and OpenStreetMap map data and tiles ([copyright and licence](https://www.openstreetmap.org/copyright)).
 
 ## Publish to GitHub Pages
 

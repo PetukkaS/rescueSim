@@ -1,5 +1,12 @@
 # Roadmap
 
+## Maintenance first
+
+- Move `actions/configure-pages`, `actions/upload-pages-artifact` and `actions/deploy-pages` to versions that run on a supported Node.js; the workflow warns about Node.js 20.
+- Independently review the v0.2.0 correction round and release-preparation changes.
+- Add automated browser tests to the repository.
+- Test in Firefox and Safari and on real phones and tablets.
+
 ## Next: hazard-driven demand
 
 - Identify and verify static hazard datasets, including license, CRS, scenario and provenance. Thesis reference [25] is Eungard, Forson, Walsh, Gica and Arcas (2018), *Tsunami Hazard Maps of Southwest Washington*, [Washington Geological Survey Map Series 2018-01, revised May 2018](https://www.graysharbor.us/Emergency%20Management/ger_ms2018-01_tsunami_hazard_maps_southwest_washington_pamphlet_revised.pdf). Thesis Figure 3.1 is labeled Map Sheet 1. Sheet 5 gives detailed inundation and first-arrival mapping for Grays Harbor to northern Willapa Bay.
@@ -28,4 +35,4 @@
 - Narrow the gap to v0.1 speed for small operation batches.
 - Run CSV and JSON serialisation for very large grids off the main thread.
 - Marker clustering for scenarios with thousands of objects.
-- Automated browser tests in the repository.
+

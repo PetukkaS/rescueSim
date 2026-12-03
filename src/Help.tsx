@@ -20,6 +20,7 @@ const Help = forwardRef<HTMLDialogElement, { onClose: () => void }>(function Hel
     <h3>Keyboard</h3>
     <p>Tab moves between controls; arrow keys adjust sliders and the map when focused; Escape cancels map placement and closes dialogs.</p>
     <p className="muted">RescueSim {ENGINE}. Runs entirely in your browser. Map data © OpenStreetMap contributors. See METHODOLOGY.md in the repository for definitions.</p>
+    <p className="muted">© 2026 Petri Suurnäkki. Source-available, not open-source, under the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noreferrer">PolyForm Noncommercial License 1.0.0</a>. Third-party components and map data keep their own licences.</p>
     <button className="primary" onClick={onClose}>Close</button>
   </dialog>
 })
