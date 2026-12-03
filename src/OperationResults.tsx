@@ -1,97 +1,128 @@
-import { useEffect, useRef } from 'react'
-import { format, percent } from './Results'
-import type { OperationRun, operationBatch } from './model/operation'
-import type { traceFrame } from './model/playback'
+import { useState } from 'react'
+import { BarList, Histogram, LineChart } from './Charts'
+import { Segmented } from './Fields'
+import type { OperationSummary } from './model/batch'
+import { SERIES_POINTS } from './model/operation'
+import type { SeriesKey } from './model/operation'
+import { hasMedicalDemand } from './model/scenario'
+import type { Scenario } from './model/scenario'
+import { roleLabel } from './Setup'
+import { count, format, percent, reasonLabel, stateLabel } from './ui'
 
-type Frame = ReturnType<typeof traceFrame>
-const termination = { complete: 'Fleet recovered', horizon: 'Horizon reached', 'no-feasible-assignment': 'No feasible assignments remain' }
+type Section = 'summary' | 'charts' | 'resources' | 'run'
 
-function DeliveryChart({ run }: { run: OperationRun }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const canvas = ref.current!
-    function draw() {
-      const ratio = window.devicePixelRatio || 1
-      const { width, height } = canvas.getBoundingClientRect()
-      if (width <= 0 || height <= 0) return
-      canvas.width = width * ratio
-      canvas.height = height * ratio
-      const g = canvas.getContext('2d')!
-      g.scale(ratio, ratio)
-      const left = 32, top = 14, right = width - 18, bottom = height - 23
-      const x = (minutes: number) => left + minutes / Math.max(run.elapsed, 1) * (right - left)
-      const y = (people: number) => bottom - people / Math.max(run.total, 1) * (bottom - top)
-      g.strokeStyle = '#b7cbd4'
-      g.beginPath()
-      g.moveTo(left, top); g.lineTo(left, bottom); g.lineTo(right, bottom); g.stroke()
-      g.fillStyle = '#426072'
-      g.font = '11px system-ui'
-      g.textAlign = 'right'
-      if (run.total) g.fillText(String(run.total), left - 5, top + 3)
-      g.fillText('0', left - 5, bottom + 3)
-      g.fillText(format(run.elapsed, 0) + ' min', right, bottom + 16)
-      g.strokeStyle = '#147361'
-      g.lineWidth = 2.5
-      g.beginPath()
-      g.moveTo(x(0), y(0))
-      let last = 0
-      for (const event of run.trace!.deliveries) {
-        g.lineTo(x(event.time), y(last))
-        g.lineTo(x(event.time), y(event.delivered))
-        last = event.delivered
-      }
-      g.lineTo(x(run.elapsed), y(last))
-      g.stroke()
-    }
-    const observer = new ResizeObserver(draw)
-    observer.observe(canvas)
-    draw()
-    return () => observer.disconnect()
-  }, [run])
-  return <canvas className="delivery-chart" ref={ref} role="img" aria-label={'People delivered over time. ' + run.delivered + ' of ' + run.total + ' delivered by ' + format(run.elapsed) + ' minutes.'} />
+export default function OperationResults({ batch, scenario, time }: { batch: OperationSummary; scenario: Scenario; time: number }) {
+  const [section, setSection] = useState<Section>('summary')
+  const { horizon } = scenario.settings
+  return <>
+    <Segmented label="Result section" value={section} onChange={setSection}
+      options={[['summary', 'Outcome'], ['charts', 'Over time'], ['resources', 'Resources'], ['run', 'Trial 1']]} />
+    {section === 'summary' && <Summary batch={batch} scenario={scenario} />}
+    {section === 'charts' && <Charts batch={batch} horizon={horizon} time={time} />}
+    {section === 'resources' && <Resources batch={batch} />}
+    {section === 'run' && <Run batch={batch} />}
+  </>
 }
 
-export default function OperationResults({ batch, frame, time, playing, speed, onPlay, onRestart, onTime, onSpeed }: {
-  batch: ReturnType<typeof operationBatch>[number]; frame: Frame; time: number; playing: boolean; speed: number
-  onPlay: () => void; onRestart: () => void; onTime: (value: number) => void; onSpeed: (value: number) => void
-}) {
-  const run = batch.selected
+const interval = (value: { low: number; high: number } | null, digits = 1) => value ? format(value.low, digits) + '–' + format(value.high, digits) : '—'
+
+function Summary({ batch, scenario }: { batch: OperationSummary; scenario: Scenario }) {
+  const { means, trials } = batch
+  const medical = hasMedicalDemand(scenario)
+  const funnel: [string, number][] = [
+    ['Rescued from immediate danger', means.rescued], ['Received at a safe location', means.safe],
+    ...(medical ? [['Require medical care', means.needMedical], ['Reached lower-level care', means.lowerCare], ['Require higher-level care', means.needHigher],
+      ['Reached higher-level care', means.higherCare]] as [string, number][] : []),
+    ...(scenario.medical.shelterMove !== 'none' || means.sheltered ? [['Sheltered', means.sheltered]] as [string, number][] : []),
+    ['Completed their required pathway', means.complete],
+  ]
+  const stuck = (names: string[]) => batch.states.filter(item => names.includes(item.state)).reduce((sum, item) => sum + item.people, 0)
   return <>
-    <div className="stat"><strong>{percent(batch.completed / batch.trials)}</strong><span>Operations fully delivered</span></div>
-    <p className="muted">{batch.completed}/{batch.trials} trials completed delivery · mean unresolved {format(batch.unresolved.mean)} (P90 {format(batch.unresolved.p90)})</p>
-    <div className="table-scroll"><table><thead><tr><th>Completion</th><th>Mean</th><th>P50</th><th>P90</th><th>P95</th></tr></thead>
-      <tbody><tr><th>Minutes</th><td>{format(batch.completion?.mean)}</td><td>{format(batch.completion?.median)}</td>
-        <td>{format(batch.completion?.p90)}</td><td>{format(batch.completion?.p95)}</td></tr></tbody></table></div>
-    <p className="muted">Completion times use successful trials. Run terminations · {batch.terminations.horizon} horizon · {batch.terminations['no-feasible-assignment']} no feasible assignments.</p>
-    <h3>Recorded run · Trial 1</h3>
-    <div className="stat"><strong>{run.delivered} / {run.total}</strong><span>People delivered by run end</span></div>
-    <p className="muted">{termination[run.termination]} · {run.unresolved} unresolved · {run.sorties} sorties · {format(run.elapsed)} min elapsed
-      {run.activeAircraft > 0 ? ' · ' + run.activeAircraft + ' active aircraft at cutoff' : ''}</p>
-    <h3>People delivered over time</h3>
-    <DeliveryChart run={run} />
-    <div className="playback">
-      <div className="playback-controls">
-        <button disabled={!run.elapsed} onClick={onPlay}>{playing ? 'Pause' : 'Play'}</button>
-        <button onClick={onRestart}>Restart</button>
-        <label>Speed <select value={speed} onChange={event => onSpeed(+event.target.value)}>
-          {[1, 5, 15, 30].map(value => <option key={value} value={value}>{value} min/sec</option>)}
-        </select></label>
-      </div>
-      <label className="field">Playback time · {format(time)} / {format(run.elapsed)} min
-        <input type="range" min={0} max={run.elapsed} step="any" value={time} onChange={event => onTime(+event.target.value)} />
-      </label>
-      <p className="muted">Delivered at playback time <strong>{frame.delivered} / {run.total}</strong></p>
+    <div className="tiles">
+      <div className="stat"><strong>{percent(batch.completed / trials)}</strong><span>Operations fully completed</span></div>
+      <div className="stat"><strong>{format(batch.completion?.mean)}</strong><span>Mean completion, min*</span></div>
     </div>
-    <h3>Aircraft at playback time</h3>
-    {!frame.aircraft.length ? <p className="muted">No aircraft in this scenario.</p> : <div className="table-scroll"><table>
-      <thead><tr><th>Aircraft</th><th>State</th><th>Fuel</th><th>Load</th><th>Busy</th></tr></thead>
-      <tbody>{frame.aircraft.map((item, index) => <tr key={item.id}><th>{item.id}</th><td>{item.state}</td><td>{percent(item.fuel)}</td><td>{item.load}</td>
-        <td title="Busy share of full recorded run">{percent(run.aircraft[index].utilization)}</td></tr>)}</tbody>
+    <p className="muted">{batch.completed}/{trials} trials · 95 % interval {percent(batch.completionInterval.low)}–{percent(batch.completionInterval.high)} · everyone safe in {batch.safeCompleted}/{trials}.</p>
+    <p className="scope">Completion: every person is {scenario.medical.shelterMove === 'none' ? 'at a safe reception site' : 'sheltered'}{medical && ' or, for medical cases, has finished the lower-level care period without escalation or has been admitted to higher-level care'} by the horizon.</p>
+
+    <h3>People, mean per run of {count(means.total)}</h3>
+    <BarList title="Pathway stages reached" unit="people (cumulative)" max={Math.max(1, means.total)} rows={funnel.map(([label, value]) => ({ label, value }))} />
+    <div className="table-scroll"><table><tbody>
+      <tr><th>Awaiting primary rescue at the horizon</th><td>{format(stuck(['waiting', 'assigned']))}</td></tr>
+      <tr><th>Awaiting medical transfer at the horizon</th><td>{format(stuck(['awaitingMedicalTransfer', 'awaitingAdvancedTransfer', 'assignedTransfer']))}</td></tr>
+      <tr><th>Not received safely (mean · P90)</th><td>{format(batch.unresolved.mean)} · {format(batch.unresolved.p90)}</td></tr>
+      <tr><th>Pathway incomplete (mean · P90)</th><td>{format(batch.incomplete.mean)} · {format(batch.incomplete.p90)}</td></tr>
+    </tbody></table></div>
+
+    <h3>Times</h3>
+    <div className="table-scroll"><table><thead><tr><th>Minutes</th><th>n</th><th>Mean</th><th>P50</th><th>P90</th><th>P95</th></tr></thead><tbody>
+      <tr><th>Operation complete*</th><td>{batch.completed}</td><td>{format(batch.completion?.mean)}</td><td>{format(batch.completion?.median)}</td><td>{format(batch.completion?.p90)}</td><td>{format(batch.completion?.p95)}</td></tr>
+      <tr><th>Everyone safe*</th><td>{batch.safeCompleted}</td><td>{format(batch.safeCompletion?.mean)}</td><td>{format(batch.safeCompletion?.median)}</td><td>{format(batch.safeCompletion?.p90)}</td><td>{format(batch.safeCompletion?.p95)}</td></tr>
+      <tr><th>Person to safety†</th><td>{count(batch.safeTimes.people)}</td><td>—</td><td>{format(batch.safeTimes.median)}</td><td>{format(batch.safeTimes.p90)}</td><td>{format(batch.safeTimes.p95)}</td></tr>
+      {medical && <tr><th>Patient to required care†</th><td>{count(batch.careTimes.people)}</td><td>—</td><td>{format(batch.careTimes.median)}</td><td>{format(batch.careTimes.p90)}</td><td>{format(batch.careTimes.p95)}</td></tr>}
+    </tbody></table></div>
+    <p className="muted">*Successful trials only. 95 % interval of mean completion: {interval(batch.completionMeanInterval)} min.
+      †Only people who reached that stage, pooled over trials, to a resolution of {format(batch.safeTimes.binMinutes)} min.
+      {medical && ' Required care is reached on admission to higher-level care, or for lower-level patients when the care period ends without escalation. These are model times, not clinical predictions.'}</p>
+    <p className="muted">Terminations: {batch.terminations.complete} complete · {batch.terminations.horizon} horizon · {batch.terminations['no-feasible-assignment']} nothing further feasible. A run can be complete and still stop at the horizon with aircraft returning.</p>
+  </>
+}
+
+function Charts({ batch, horizon, time }: { batch: OperationSummary; horizon: number; time: number }) {
+  const [spread, setSpread] = useState(true)
+  const x = Array.from({ length: SERIES_POINTS }, (_, i) => i * horizon / (SERIES_POINTS - 1))
+  const line = (name: string, key: SeriesKey) => ({ name, values: batch.bands[key].mean,
+    ...(spread ? { low: batch.bands[key].p10, high: batch.bands[key].p90 } : {}) })
+  const note = 'Mean of ' + batch.trials + ' trials' + (spread ? ', shading P10–P90' : '')
+  return <>
+    <label className="check"><input type="checkbox" checked={spread} onChange={event => setSpread(event.target.checked)} />Show P10–P90 spread across trials</label>
+    <LineChart title="Cumulative rescue" unit="people" x={x} cursor={time} note={note} series={[line('Rescued', 'rescued'), line('Safe', 'safe'), line('Complete', 'complete')]} />
+    <LineChart title="Cumulative arrivals at medical care" unit="people" x={x} cursor={time} note={note} series={[line('Lower level', 'lowerCare'), line('Higher level', 'higherCare')]} />
+    <LineChart title="Transport demand" unit="people waiting" x={x} cursor={time} note={note} series={[line('Primary rescue', 'awaitingRescue'), line('Medical transfer', 'awaitingTransfer')]} />
+    <LineChart title="Medical occupancy" unit="places in use" x={x} cursor={time} note={note} series={[line('Lower level', 'lowerOccupancy'), line('Higher level', 'higherOccupancy')]} />
+    <Histogram title="Time to safe reception" counts={batch.safeTimes.counts} binMinutes={batch.safeTimes.binMinutes} trials={batch.trials} />
+    <Histogram title="Time to required medical care" counts={batch.careTimes.counts} binMinutes={batch.careTimes.binMinutes} trials={batch.trials} />
+  </>
+}
+
+function Resources({ batch }: { batch: OperationSummary }) {
+  const names = { primary: 'Primary rescue', medical: 'Medical transfer', shelter: 'Shelter transfer' }
+  const busiest = [...batch.facilities].sort((a, b) => b.meanQueue - a.meanQueue || (a.id < b.id ? -1 : 1)).slice(0, 12)
+  return <>
+    <BarList title="Aircraft utilization by role" unit="share of run time busy" max={1}
+      rows={batch.roles.filter(role => role.aircraft).map(role => ({ label: roleLabel[role.role] + ' (' + role.aircraft + ')', value: role.utilization, text: percent(role.utilization) }))} />
+    <h3>Transport missions per run</h3>
+    <div className="table-scroll"><table><thead><tr><th>Type</th><th>Completed</th><th>Mean min</th></tr></thead><tbody>
+      {batch.missions.map(item => <tr key={item.type}><th>{names[item.type]}</th><td>{format(item.perRun)}</td><td>{format(item.meanMinutes)}</td></tr>)}
+      <tr><th>Abstract moves (people)</th><td>{format(batch.means.abstractMoved)}</td><td>not flown</td></tr>
+    </tbody></table></div>
+    <p className="muted">{format(batch.means.sorties)} sorties · {format(batch.means.refuels)} refuels · {format(batch.means.padWait)} aircraft-minutes holding for a landing place per run.</p>
+    <BarList title="Why tasks waited" unit="person-hours per run" rows={batch.blocked.filter(item => item.personHours > .005).map(item => ({ label: reasonLabel[item.reason], value: item.personHours }))} />
+    {batch.blocked.every(item => item.personHours <= .005) && <p className="muted">No recorded waiting.</p>}
+    <h3>Facility occupancy and queues</h3>
+    {!busiest.length ? <p className="muted">No receiving facilities.</p> : <div className="table-scroll"><table>
+      <thead><tr><th>Facility</th><th title="Mean of per-run peaks: reception / shelter / lower care / higher care">Peak R/S/L/H</th><th>Mean queue</th><th>Peak queue</th></tr></thead>
+      <tbody>{busiest.map(item => <tr key={item.id}><th>{item.name}</th><td>{item.peak.map(value => format(value, 0)).join('/')}</td><td>{format(item.meanQueue)}</td><td>{format(item.peakQueue)}</td></tr>)}</tbody>
     </table></div>}
-    <h3>Site demand at playback time</h3>
-    {!frame.sites.length ? <p className="muted">No rescue sites in this scenario.</p> : <div className="table-scroll"><table>
-      <thead><tr><th>Site</th><th>Waiting</th><th>Reserved</th><th>Aboard</th><th>Delivered</th></tr></thead>
-      <tbody>{frame.sites.map(site => <tr key={site.id}><th>{site.name}</th><td>{site.waiting}</td><td>{site.reserved}</td><td>{site.inTransit}</td><td>{site.delivered}</td></tr>)}</tbody>
-    </table></div>}
+    <p className="muted">Queues count people awaiting triage or onward transport at a facility, averaged over the horizon. Up to 12 facilities with the longest queues.</p>
+  </>
+}
+
+function Run({ batch }: { batch: OperationSummary }) {
+  const run = batch.selected
+  const termination = { complete: 'All pathways complete', horizon: 'Horizon reached', 'no-feasible-assignment': 'Nothing further feasible' }
+  return <>
+    <div className="stat"><strong>{run.delivered} / {run.total}</strong><span>People received safely by run end</span></div>
+    <p className="muted">{termination[run.termination]} · {run.total - run.cumulative.complete} pathways incomplete · {run.sorties} sorties · {format(run.elapsed)} min elapsed
+      {run.activeAircraft > 0 ? ' · ' + run.activeAircraft + ' aircraft still active' : ''}</p>
+    <h3>Person states at the horizon</h3>
+    <p className="muted">Includes discharges after the operation ended, so it can differ from the last playback frame.</p>
+    <div className="table-scroll"><table><tbody>{run.states.map((value, i) => value > 0 && <tr key={i}><th>{stateLabel[batch.states[i].state]}</th><td>{value}</td></tr>)}</tbody></table></div>
+    <h3>Aircraft</h3>
+    <div className="table-scroll"><table><thead><tr><th>Aircraft</th><th>Role</th><th>P/M/S</th><th>Busy</th></tr></thead>
+      <tbody>{run.aircraft.slice(0, 100).map(item => <tr key={item.id}><th>{item.id}</th><td>{roleLabel[item.role]}</td><td>{item.missions.join('/')}</td><td>{percent(item.utilization)}</td></tr>)}</tbody></table></div>
+    <h3>Rescue origins</h3>
+    <div className="table-scroll"><table><thead><tr><th>Origin</th><th>Waiting</th><th>Assigned</th><th>Aboard</th><th>Safe</th></tr></thead>
+      <tbody>{run.sites.slice(0, 100).map(site => <tr key={site.id}><th>{site.name}</th><td>{site.waiting}</td><td>{site.reserved}</td><td>{site.inTransit}</td><td>{site.delivered}</td></tr>)}</tbody></table></div>
   </>
 }

@@ -1,6 +1,6 @@
 {
   "name": "rescue-sim",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "vitest run",
+    "test": "vitest run --dir src",
+    "bench": "vitest run --dir bench --disableConsoleIntercept",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview"
   },

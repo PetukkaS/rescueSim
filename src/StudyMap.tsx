@@ -1,212 +1,312 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
-import type { Cell, CoverageLayer } from './model/coverage'
-import type { Bounds, Kind, Location, Point } from './model/scenario'
+import { cellAt, cellBounds, cellIndexAt } from './model/coverage'
+import type { CoverageGrid, CoverageLayer } from './model/coverage'
+import type { traceFrame } from './model/playback'
+import type { Bounds, Location, Point } from './model/scenario'
 import { validateBounds } from './model/validation'
+import { capabilities, entityLabel, entityOf, glyph, mapStatus, percent, ramp, timeCutoffs } from './ui'
+import type { Entity } from './ui'
 
-export const kindLabel: Record<Kind, string> = { base: 'Operating base', fuel: 'Refuel point', rescue: 'Rescue site', destination: 'Evacuation center' }
-const glyph: Record<Kind, string> = { base: 'H', fuel: 'F', rescue: '+', destination: 'D' }
-const scale = ['#235e97', '#258eac', '#41ab9b', '#a8bd59', '#efc24e', '#e77b43']
-const timeCutoffs = [15, 30, 60, 120, 240]
-export const coverageColors = { time: scale, probability: [...scale].reverse(), failure: '#ac5871', noData: '#8b94a1' }
-export const layerLabel: Record<CoverageLayer, string> = { response: 'Mean response', pickup: 'Mean pickup complete', evacuation: 'Mean evacuation', ready: 'Mean aircraft ready', probability: 'Completion probability' }
-export type AircraftMarker = Point & { id: string; label: string }
-export type MapAction = Kind | 'move' | null
+export type Frame = ReturnType<typeof traceFrame>
+export type Placement = 'base' | 'fuel' | 'rescue' | 'reception' | 'shelter' | 'care1' | 'care2'
+export type MapAction = Placement | 'move' | null
+export const placementLabel: Record<Placement, string> = { rescue: 'rescue origin', base: 'operating base', fuel: 'refuel point',
+  reception: 'safe reception site', shelter: 'shelter', care1: 'lower-level care site', care2: 'higher-level care site' }
 
-export function coverageColor(cell: Cell, metric: CoverageLayer) {
-  if (!cell.trials) return coverageColors.noData
-  if (!cell.completed) return coverageColors.failure
-  if (metric === 'probability') return coverageColors.probability[Math.min(5, Math.floor(6 * cell.completed / cell.trials))]
+/** Above these counts markers are drawn on a canvas instead of as individual elements. */
+const DOM_MARKERS = 300
+const DOM_AIRCRAFT = 150
+
+export type Layers = { basemap: boolean; origins: boolean; facilities: boolean; medical: boolean; bases: boolean; aircraft: boolean; routes: boolean; heatmap: boolean }
+const layerNames: Record<keyof Layers, string> = { basemap: 'Basemap', heatmap: 'Coverage heatmap', origins: 'Rescue origins',
+  facilities: 'Reception and shelters', medical: 'Medical care', bases: 'Bases and fuel', aircraft: 'Aircraft', routes: 'Routes' }
+const layerOf: Record<Entity, keyof Layers> = { origin: 'origins', reception: 'facilities', shelter: 'facilities', site: 'facilities',
+  care1: 'medical', care2: 'medical', base: 'bases', fuel: 'bases' }
+const entityColor: Record<Entity, string> = { origin: '#c2415f', base: '#34495e', fuel: '#8a6414', reception: '#147a62', shelter: '#5b6fb8',
+  care1: '#8b4fb3', care2: '#6a2f8f', site: '#6c7580' }
+
+export function cellColor(grid: CoverageGrid, index: number, metric: CoverageLayer) {
+  const cell = cellAt(grid, index)
+  if (!cell.trials) return mapStatus.noData
+  if (metric === 'feasible') return cell.noRoute < cell.trials ? ramp[3] : mapStatus.failure
+  if (metric === 'probability' || metric === 'within') {
+    const value = metric === 'probability' ? cell.completed : cell.within
+    return value ? ramp[Math.min(5, Math.floor(6 * value / cell.trials))] : mapStatus.failure
+  }
+  if (!cell.completed) return mapStatus.failure
   const mean = cell[metric]?.mean
-  if (mean === undefined) return coverageColors.noData
-  const index = timeCutoffs.findIndex(cutoff => mean < cutoff)
-  return coverageColors.time[index < 0 ? 5 : index]
+  if (mean === undefined) return mapStatus.noData
+  const band = timeCutoffs.findIndex(cutoff => mean < cutoff)
+  return ramp[band < 0 ? 5 : band]
+}
+
+/** One image for the whole grid. Rows are resampled so cells stay in place on the Mercator map. */
+function heatmapImage(grid: CoverageGrid, metric: CoverageLayer) {
+  const { side, bounds } = grid
+  const colors = Array.from({ length: side ** 2 }, (_, i) => {
+    const hex = parseInt(cellColor(grid, i, metric).slice(1), 16)
+    return [hex >> 16, (hex >> 8) & 255, hex & 255]
+  })
+  const size = Math.max(side, Math.min(1024, side * 8))
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const context = canvas.getContext('2d')!
+  const image = context.createImageData(size, size)
+  const rad = Math.PI / 180
+  const mercator = (lat: number) => Math.log(Math.tan(Math.PI / 4 + lat * rad / 2))
+  const top = mercator(bounds.north), bottom = mercator(bounds.south)
+  for (let row = 0; row < size; row++) {
+    const lat = (2 * Math.atan(Math.exp(top + (bottom - top) * (row + .5) / size)) - Math.PI / 2) / rad
+    const y = Math.min(side - 1, Math.max(0, Math.floor((lat - bounds.south) / (bounds.north - bounds.south) * side)))
+    for (let column = 0; column < size; column++) {
+      const color = colors[y * side + Math.floor((column + .5) / size * side)]
+      image.data.set([color[0], color[1], color[2], 255], (row * size + column) * 4)
+    }
+  }
+  context.putImageData(image, 0, 0)
+  return canvas.toDataURL()
 }
 
 const toLeaflet = (point: Point): L.LatLngTuple => [point.lat, point.lon]
 const box = (bounds: Bounds): [L.LatLngTuple, L.LatLngTuple] => [[bounds.south, bounds.west], [bounds.north, bounds.east]]
-function icon(kind: Kind | 'aircraft', selected = false) {
-  return L.divIcon({ className: 'map-pin ' + kind + (selected ? ' selected' : ''),
-    html: kind === 'aircraft' ? '&#9992;' : glyph[kind], iconSize: [27, 27], iconAnchor: [13, 13] })
-}
+const text = (content: string) => { const element = document.createElement('span'); element.textContent = content; return element }
+const icon = (kind: Entity | 'aircraft', selected: boolean, badge?: string) => L.divIcon({
+  className: 'pin ' + kind + (selected ? ' selected' : ''),
+  html: glyph[kind] + (badge ? '<b>' + badge + '</b>' : ''), iconSize: [28, 28], iconAnchor: [14, 14] })
 
 interface Props {
   bounds: Bounds
   fit: number
+  insets: { left: number; right: number; top: number; bottom: number }
   locations: Location[]
   selected: string | null
   action: MapAction
-  cells?: Cell[]
+  grid?: CoverageGrid
   metric: CoverageLayer
   cellIndex: number | null
-  aircraft?: AircraftMarker[]
-  waiting?: Record<string, number>
+  frame?: Frame | null
   onSelect: (id: string) => void
   onPoint: (point: Point) => void
   onMove: (id: string, point: Point) => void
   onCell: (index: number) => void
   onBounds: (bounds: Bounds) => void
 }
+
 export default function StudyMap(props: Props) {
-  const { bounds, fit, locations, selected, action, cells, metric, cellIndex, aircraft, waiting } = props
+  const { bounds, fit, locations, selected, action, grid, metric, cellIndex, frame } = props
   const element = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map>(null)
   const tile = useRef<L.TileLayer>(null)
-  const groups = useRef<{ objects: L.LayerGroup; grid: L.LayerGroup; area: L.LayerGroup; trace: L.LayerGroup }>(null)
-  const renderer = useRef<L.Canvas>(null)
-  const selectedCell = useRef<L.Rectangle | null>(null)
-  const aircraftLayers = useRef(new Map<string, L.Marker>())
-  const objectLayers = useRef(new Map<string, L.Marker>())
+  const groups = useRef<{ area: L.LayerGroup; heat: L.LayerGroup; routes: L.LayerGroup; objects: L.LayerGroup; aircraft: L.LayerGroup }>(null)
+  const canvas = useRef<L.Canvas>(null)
+  const markers = useRef(new Map<string, L.Marker | L.CircleMarker>())
+  const aircraftMarkers = useRef(new Map<string, L.Marker | L.CircleMarker>())
   const callbacks = useRef(props)
   callbacks.current = props
-  const [basemap, setBasemap] = useState(true)
+  const [layers, setLayers] = useState<Layers>({ basemap: true, origins: true, facilities: true, medical: true, bases: true, aircraft: true, routes: true, heatmap: true })
+  const [layersOpen, setLayersOpen] = useState(false)
   const [tileError, setTileError] = useState(false)
-  const validBounds = useMemo(() => {
-    try { return validateBounds(bounds) } catch { return null }
-  }, [bounds])
+  const validBounds = useMemo(() => { try { return validateBounds(bounds) } catch { return null } }, [bounds])
+
+  const fitTo = (area: L.LatLngBoundsExpression) => {
+    const { insets } = callbacks.current
+    map.current!.fitBounds(area, { paddingTopLeft: [insets.left + 24, insets.top + 24], paddingBottomRight: [insets.right + 24, insets.bottom + 24], maxZoom: 14 })
+  }
+
   useEffect(() => {
-    const m = L.map(element.current!, { worldCopyJump: true, minZoom: 2, maxZoom: 19, zoomControl: false })
-    L.control.zoom({ position: 'bottomleft' }).addTo(m)
+    const m = L.map(element.current!, { worldCopyJump: true, minZoom: 2, maxZoom: 19, zoomControl: false, zoomSnap: .25 })
+    L.control.zoom({ position: 'bottomright' }).addTo(m)
+    L.control.scale({ position: 'bottomright', imperial: false }).addTo(m)
     m.attributionControl.setPrefix(false)
-    const layers = { area: L.layerGroup().addTo(m), grid: L.layerGroup().addTo(m),
-      objects: L.layerGroup().addTo(m), trace: L.layerGroup().addTo(m) }
-    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+    m.createPane('heat').style.zIndex = '250'
+    const created = { area: L.layerGroup().addTo(m), heat: L.layerGroup().addTo(m), routes: L.layerGroup().addTo(m),
+      objects: L.layerGroup().addTo(m), aircraft: L.layerGroup().addTo(m) }
+    tile.current = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap">Map issue</a>',
     }).on('tileerror', () => setTileError(true)).on('tileload', () => setTileError(false))
-    m.on('click', (event: L.LeafletMouseEvent) => callbacks.current.onPoint({ lat: event.latlng.lat, lon: event.latlng.wrap().lng }))
+    m.on('click', (event: L.LeafletMouseEvent) => {
+      const point = event.latlng.wrap()
+      const current = callbacks.current
+      if (!current.action && current.grid) {
+        const index = cellIndexAt(current.grid, point.lat, point.lng)
+        if (index !== null) { current.onCell(index); return }
+      }
+      current.onPoint({ lat: point.lat, lon: point.lng })
+    })
     const observer = new ResizeObserver(() => m.invalidateSize({ pan: false }))
     observer.observe(element.current!)
     map.current = m
-    groups.current = layers
-    renderer.current = L.canvas({ padding: .5 })
-    tile.current = tiles
-    const markers = aircraftLayers.current
-    return () => { observer.disconnect(); m.remove(); markers.clear() }
+    groups.current = created
+    canvas.current = L.canvas({ padding: .5 })
+    const stored = markers.current, flying = aircraftMarkers.current
+    return () => { observer.disconnect(); m.remove(); stored.clear(); flying.clear() }
   }, [])
 
   useEffect(() => {
-    if (basemap) tile.current!.addTo(map.current!)
+    if (layers.basemap) tile.current!.addTo(map.current!)
     else tile.current!.remove()
-  }, [basemap])
+  }, [layers.basemap])
 
   useEffect(() => {
-    const area = validateBounds(callbacks.current.bounds)
-    map.current!.fitBounds(box(area), { padding: [30, 30], maxZoom: 14 })
+    try { fitTo(box(validateBounds(callbacks.current.bounds))) } catch { /* Keep the view while bounds are being edited. */ }
   }, [fit])
 
   useEffect(() => {
     groups.current!.area.clearLayers()
-    if (validBounds) {
-      L.rectangle(box(validBounds), { interactive: false, color: '#315b75', weight: 2, dashArray: '7 6', fillOpacity: .03 }).addTo(groups.current!.area)
-    }
+    if (validBounds) L.rectangle(box(validBounds), { interactive: false, className: 'study-area', weight: 1.5, dashArray: '6 6', fill: false }).addTo(groups.current!.area)
   }, [validBounds])
 
+  // Static facility markers. Playback updates only their badges and tooltips.
   useEffect(() => {
     const layer = groups.current!.objects
     layer.clearLayers()
-    objectLayers.current.clear()
+    markers.current.clear()
+    const compact = locations.length > DOM_MARKERS
     for (const item of locations) {
       if (!Number.isFinite(item.lat) || !Number.isFinite(item.lon)) continue
-      const label = document.createElement('span')
-      label.textContent = item.name
-      const marker = L.marker(toLeaflet(item), { icon: icon(item.kind, item.id === selected), keyboard: true, alt: item.name, draggable: true })
-      marker.bindTooltip(label)
+      const entity = entityOf(item)
+      if (!layers[layerOf[entity]]) continue
+      const marker = compact && item.id !== selected ?
+        L.circleMarker(toLeaflet(item), { renderer: canvas.current!, radius: 4, weight: 1, color: '#fff', fillColor: entityColor[entity], fillOpacity: 1, bubblingMouseEvents: false }) :
+        L.marker(toLeaflet(item), { icon: icon(entity, item.id === selected), keyboard: true, draggable: true })
+      marker.bindTooltip(text(item.name + ' · ' + capabilities(item).join(', ')), { direction: 'top', offset: [0, -12] })
       marker.on('click', (event: L.LeafletMouseEvent) => {
         if (callbacks.current.action) {
-          const point = event.originalEvent instanceof MouseEvent ? map.current!.mouseEventToLatLng(event.originalEvent).wrap() : event.latlng.wrap()
+          const point = event.latlng.wrap()
           callbacks.current.onPoint({ lat: point.lat, lon: point.lng })
-        }
-        else callbacks.current.onSelect(item.id)
+        } else callbacks.current.onSelect(item.id)
       })
-      marker.on('dragend', () => {
+      if (marker instanceof L.Marker) marker.on('dragend', () => {
         const point = marker.getLatLng().wrap()
         callbacks.current.onMove(item.id, { lat: point.lat, lon: point.lng })
       })
       marker.addTo(layer)
-      objectLayers.current.set(item.id, marker)
+      if (marker instanceof L.Marker) {
+        const element = marker.getElement()!
+        element.setAttribute('aria-label', item.name + ', ' + entityLabel[entity])
+        element.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); callbacks.current.onSelect(item.id) } })
+      }
+      markers.current.set(item.id, marker)
     }
-  }, [locations, selected])
+  }, [locations, selected, layers])
 
   useEffect(() => {
+    if (locations.length > DOM_MARKERS) return
+    const waiting = new Map(frame?.sites.map(site => [site.id, site.waiting]))
+    const facilities = new Map(frame?.facilities.map(item => [item.id, item]))
     for (const item of locations) {
-      if (item.kind !== 'rescue') continue
-      const marker = objectLayers.current.get(item.id)
-      const value = item.name + ' · ' + (waiting?.[item.id] ?? item.people) + ' waiting'
-      const current = marker?.getTooltip()?.getContent()
-      if (current instanceof HTMLElement && current.textContent === value) continue
-      const label = document.createElement('span')
-      label.textContent = value
-      marker?.setTooltipContent(label)
+      const marker = markers.current.get(item.id)
+      if (!(marker instanceof L.Marker)) continue
+      let badge = '', detail = capabilities(item).join(', ')
+      if (item.kind === 'rescue') {
+        const people = waiting.get(item.id) ?? item.people
+        badge = String(people)
+        detail = people + ' waiting'
+      }
+      const state = facilities.get(item.id)
+      if (state) {
+        const held = state.reception + state.shelter + state.care1 + state.care2
+        const queued = state.triageQueue + state.pendingCare1 + state.pendingCare2 + state.pendingShelter
+        if (held) badge = String(held)
+        detail = 'reception ' + state.reception + ' · shelter ' + state.shelter + ' · lower care ' + state.care1 + ' · higher care ' + state.care2 +
+          (queued ? ' · ' + queued + ' queued' : '')
+        marker.getElement()?.classList.toggle('queued', queued > 0)
+      } else marker.getElement()?.classList.remove('queued')
+      const element = marker.getElement()
+      if (element) {
+        let bold = element.querySelector('b')
+        if (!bold && badge) bold = element.appendChild(document.createElement('b'))
+        if (bold) { bold.textContent = badge; bold.hidden = !badge }
+      }
+      marker.setTooltipContent(text(item.name + ' · ' + detail))
     }
-  }, [locations, selected, waiting])
+  }, [locations, selected, layers, frame])
 
+  const image = useMemo(() => grid ? heatmapImage(grid, metric) : null, [grid, metric])
   useEffect(() => {
-    const layer = groups.current!.grid
+    const layer = groups.current!.heat
     layer.clearLayers()
-    cells?.forEach((cell, index) => {
-      L.rectangle(box(cell.bounds), { renderer: renderer.current!, stroke: false, fillColor: coverageColor(cell, metric), fillOpacity: .65,
-        bubblingMouseEvents: false }).on('click', (event: L.LeafletMouseEvent) => {
-          const actions = callbacks.current
-          if (actions.action) actions.onPoint({ lat: event.latlng.lat, lon: event.latlng.wrap().lng })
-          else actions.onCell(index)
-        }).addTo(layer)
-    })
-  }, [cells, metric])
+    if (grid && image && layers.heatmap) L.imageOverlay(image, box(grid.bounds), { pane: 'heat', className: 'heatmap', interactive: false }).addTo(layer)
+  }, [grid, image, layers.heatmap])
 
   useEffect(() => {
-    selectedCell.current?.remove()
-    if (cells && cellIndex !== null) {
-      selectedCell.current = L.rectangle(box(cells[cellIndex].bounds), { interactive: false, fill: false, weight: 3, color: '#173149' }).addTo(map.current!)
+    if (!grid || cellIndex === null || cellIndex >= grid.side ** 2) return
+    const outline = L.rectangle(box(cellBounds(grid.bounds, grid.side, cellIndex)), { interactive: false, fill: false, weight: 3, className: 'cell-outline' }).addTo(map.current!)
+    return () => { outline.remove() }
+  }, [grid, cellIndex])
+
+  useEffect(() => {
+    const routes = groups.current!.routes
+    routes.clearLayers()
+    if (!frame || !layers.routes) return
+    for (const mission of frame.active.slice(0, 400)) {
+      L.polyline([toLeaflet(mission.from), toLeaflet(mission.to)], { renderer: canvas.current!, interactive: false, weight: 2.5, opacity: .85,
+        color: mission.task === 'primary' ? '#d9480f' : mission.task === 'medical' ? '#8b4fb3' : '#5b6fb8',
+        dashArray: mission.task === 'primary' ? undefined : mission.task === 'medical' ? '8 6' : '2 6' }).addTo(routes)
     }
-  }, [cells, cellIndex])
+    for (const move of frame.abstract.slice(0, 200)) {
+      L.polyline([toLeaflet(move.from), toLeaflet(move.to)], { renderer: canvas.current!, interactive: false, weight: 1.5, color: '#7d8794', dashArray: '14 8' }).addTo(routes)
+    }
+  }, [frame, layers.routes])
 
   useEffect(() => {
-    const markers = aircraftLayers.current
-    if (!aircraft) {
-      groups.current!.trace.clearLayers()
-      markers.clear()
+    const store = aircraftMarkers.current
+    const layer = groups.current!.aircraft
+    if (!frame || !layers.aircraft) {
+      layer.clearLayers()
+      store.clear()
       return
     }
-    for (const item of aircraft) {
-      const current = markers.get(item.id)
-      const label = document.createElement('span')
-      label.textContent = item.label
-      if (current) { current.setLatLng(toLeaflet(item)); current.setTooltipContent(label) }
+    const compact = frame.aircraft.length > DOM_AIRCRAFT
+    for (const item of frame.aircraft) {
+      const label = item.id + ' · ' + item.state + ' · fuel ' + percent(item.fuel) + ' · load ' + item.load
+      let marker = store.get(item.id)
+      if (marker) { marker.setLatLng(toLeaflet(item)); marker.setTooltipContent(text(label)) }
       else {
-        const marker = L.marker(toLeaflet(item), { icon: icon('aircraft'), zIndexOffset: 500, alt: item.label })
-          .bindTooltip(label, { direction: 'top', offset: [0, -13] }).addTo(groups.current!.trace)
-        markers.set(item.id, marker)
+        marker = compact ? L.circleMarker(toLeaflet(item), { renderer: canvas.current!, radius: 3.5, weight: 1, color: '#102b40', fillColor: '#ffd168', fillOpacity: 1 }) :
+          L.marker(toLeaflet(item), { icon: icon('aircraft', false), zIndexOffset: 800, keyboard: false })
+        marker.bindTooltip(text(label), { direction: 'top', offset: [0, -12] }).addTo(layer)
+        if (marker instanceof L.Marker) marker.getElement()!.setAttribute('aria-label', 'Helicopter ' + item.id)
+        store.set(item.id, marker)
       }
+      if (marker instanceof L.Marker) marker.getElement()?.classList.toggle('idle', item.state === 'available')
     }
-  }, [aircraft])
+  }, [frame, layers.aircraft])
 
-  return <section className={'map-panel' + (action ? ' placing' : '')} aria-label="Study map">
+  const present = useMemo(() => [...new Set(locations.map(entityOf))], [locations])
+  return <section className={'map-area' + (action ? ' placing' : '')} aria-label="Study map">
     <div className="map" ref={element} />
-    <div className="map-tools">
-      <button disabled={!validBounds} onClick={() => {
-        if (validBounds) map.current!.fitBounds(box(validBounds), { padding: [30, 30], maxZoom: 14 })
-      }}>Fit study area</button>
+    <div className="map-tools glass" role="toolbar" aria-label="Map tools">
+      <button disabled={!validBounds} onClick={() => fitTo(box(validBounds!))}>Fit area</button>
       <button disabled={!validBounds || !locations.length} onClick={() => {
-        if (!validBounds) return
-        const area = L.latLngBounds(box(validBounds))
-        for (const item of locations) {
-          if (Number.isFinite(item.lat) && Number.isFinite(item.lon)) area.extend(toLeaflet(item))
-        }
-        map.current!.fitBounds(area, { padding: [30, 55], maxZoom: 14 })
-      }}>Fit all objects</button>
-      <button onClick={() => {
-        const view = map.current!.getBounds()
-        props.onBounds({ south: view.getSouth(), west: view.getWest(), north: view.getNorth(), east: view.getEast() })
-      }}>Use map view as bounds</button>
-      <button aria-pressed={!basemap} onClick={() => setBasemap(!basemap)}>{!basemap ? 'Show basemap' : 'Hide basemap'}</button>
+        const area = L.latLngBounds(box(validBounds!))
+        for (const item of locations) if (Number.isFinite(item.lat) && Number.isFinite(item.lon)) area.extend(toLeaflet(item))
+        fitTo(area)
+      }}>Fit all</button>
+      <button title="Use the visible map, excluding panels, as the study area" onClick={() => {
+        const m = map.current!, size = m.getSize(), { insets } = callbacks.current
+        const a = m.containerPointToLatLng([insets.left, insets.top]), b = m.containerPointToLatLng([size.x - insets.right, size.y - insets.bottom])
+        props.onBounds({ south: b.lat, west: a.lng, north: a.lat, east: b.lng })
+      }}>View as area</button>
+      <button aria-expanded={layersOpen} onClick={() => setLayersOpen(!layersOpen)}>Layers and legend</button>
     </div>
-    {!!waiting && <div className="map-demand">Waiting on site <strong>{Object.values(waiting).reduce((sum, value) => sum + value, 0)}</strong></div>}
-    <div className="map-key">
-      {(Object.keys(glyph) as Kind[]).map(kind => <span key={kind}><i className={'key-icon ' + kind}>{glyph[kind]}</i>{kindLabel[kind]}</span>)}
-      {aircraft && <span><i className="key-icon aircraft">&#9992;</i>Aircraft</span>}
-      <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Map issue</a>
-    </div>
-    {basemap && tileError && <p className="tile-note">Basemap unavailable. Study layers remain active.</p>}
-    {action && <p className="placing-note">{action === 'move' ? 'Click the map to move the selected object' : 'Click the map to place a ' + kindLabel[action].toLowerCase()}</p>}
+    {layersOpen && <div className="map-legend glass">
+      <fieldset><legend>Display layers</legend>
+        {(Object.keys(layerNames) as (keyof Layers)[]).map(key => <label key={key} className="check">
+          <input type="checkbox" checked={layers[key]} onChange={event => setLayers({ ...layers, [key]: event.target.checked })} />{layerNames[key]}</label>)}
+      </fieldset>
+      <ul>
+        {present.map(entity => <li key={entity}><i className={'pin key ' + entity} dangerouslySetInnerHTML={{ __html: glyph[entity] }} />{entityLabel[entity]}</li>)}
+        <li><i className="pin key aircraft" dangerouslySetInnerHTML={{ __html: glyph.aircraft }} />Helicopter</li>
+        <li><i className="route primary" />Primary rescue flight</li>
+        <li><i className="route medical" />Medical transfer flight</li>
+        <li><i className="route shelter" />Shelter transfer flight</li>
+        <li><i className="route abstract" />Abstract transport (not flown)</li>
+      </ul>
+    </div>}
+    {layers.basemap && tileError && <p className="map-note glass">Basemap unavailable. Study layers remain active.</p>}
+    {action && <p className="map-note placing-note glass" role="status">{action === 'move' ? 'Click the map to move the selected object' :
+      'Click the map to place a ' + placementLabel[action]} · Esc cancels</p>}
   </section>
 }

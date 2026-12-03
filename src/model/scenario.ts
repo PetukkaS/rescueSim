@@ -1,11 +1,31 @@
-export const ENGINE = '0.1.0'
-export const SCHEMA = 1
-export const LIMITS = { aircraft: 16, sites: 30, people: 1200, fuel: 8, destinations: 8, objects: 48, cells: 1600, trials: 200_000, operationTrials: 200, operationWork: 100_000 }
+export const ENGINE = '0.2.0'
+export const SCHEMA = 2
+
+/**
+ * Validation ceilings. They keep inputs numerically meaningful and bound browser memory.
+ * Run size is governed separately by the workload estimate in workload.ts.
+ */
+export const LIMITS = {
+  profiles: 50, objects: 3000, aircraft: 1000, people: 500_000, gridSide: 500,
+  coverageRuns: 100_000, operationRuns: 100_000, horizon: 43_200, sideKm: 2000, centerKm: 3000,
+}
+
 export type Point = { lat: number; lon: number }
 export type Bounds = { south: number; north: number; west: number; east: number }
 export type Kind = 'base' | 'fuel' | 'rescue' | 'destination'
+export type Service = 'reception' | 'shelter' | 'care1' | 'care2'
+export type Role = 'rescue' | 'medevac' | 'general'
 export type Policy = 'earliest' | 'random'
 export type Mode = 'coverage' | 'operation'
+export type CoverageMethod = 'dispatch' | 'thesis-script' | 'thesis-corrected'
+export type CoverageTarget = 'reception' | 'care1' | 'care2'
+export type Distribution = 'uniform' | 'clustered' | 'central'
+export const SERVICES: Service[] = ['reception', 'shelter', 'care1', 'care2']
+export const ROLES: Role[] = ['rescue', 'medevac', 'general']
+
+export type Unit = { profile: string; count: number; role: Role }
+export type Probabilities = { medical: number; higher: number; escalate: number }
+export type Capacity = Partial<Record<Service, number>>
 
 export interface Location extends Point {
   id: string
@@ -15,6 +35,29 @@ export interface Location extends Point {
   aircraft: number
   profile: string
   people: number
+  /** Role of the `aircraft` group. Default: general. */
+  role?: Role
+  /** Further aircraft groups at the same base. */
+  extra?: Unit[]
+  /** Receiving capabilities. An evacuation destination without this list is a safe reception site. */
+  services?: Service[]
+  /** Absent entries are unlimited. */
+  capacity?: Capacity
+  /** Simultaneous aircraft in ground or hover service. Absent: unlimited. */
+  pads?: number
+  loadMinutes?: number
+  unloadMinutes?: number
+  triageMinutes?: number
+  /** Simultaneous triage places. Absent: unlimited. */
+  triageStations?: number
+  care1Minutes?: number
+  care2Minutes?: number
+  /** Default true. */
+  available?: boolean
+  /** Rescue-origin overrides of the scenario probabilities. */
+  demand?: Partial<Probabilities>
+  /** User priority multiplier for tasks starting here. Default 1. */
+  priority?: number
 }
 
 export interface Profile {
@@ -28,6 +71,35 @@ export interface Profile {
   pickup: number
   unload: number
   refuel: number
+  /** May carry people who need medical care. Default true. Not a certification claim. */
+  medical?: boolean
+}
+
+export interface Medical extends Probabilities {
+  careKnown: 'triage' | 'pickup'
+  direct: boolean
+  transfer: 'helicopter' | 'abstract'
+  shelterMove: 'none' | 'helicopter' | 'abstract'
+  abstractMinutes: number
+  triageMinutes: number
+  care1Minutes: number
+  care2Minutes: number
+}
+
+export interface Priority { rescue: number; medical: number; advanced: number; shelter: number; waitingPerHour: number }
+
+export interface Generator {
+  origins: number
+  population: number
+  distribution: Distribution
+  bases: number
+  fuel: number
+  reception: number
+  shelters: number
+  care1: number
+  care2: number
+  capacity: 'unlimited' | 'limited'
+  fleet: Unit[]
 }
 
 export interface Scenario {
@@ -35,14 +107,32 @@ export interface Scenario {
   bounds: Bounds
   locations: Location[]
   profiles: Profile[]
+  medical: Medical
+  priority: Priority
+  generator: Generator
   settings: {
     scenarioSeed: number; seed: number; grid: number; coverageRuns: number; operationRuns: number
     horizon: number; policy: Policy; compare: boolean; speedMin: number; speedMax: number
-    delayMin: number; delayMax: number; complexity: number
+    delayMin: number; delayMax: number
+    coverageMethod: CoverageMethod; coverageTarget: CoverageTarget; threshold: number
   }
 }
 
-export const hasFuel = (location: Location) => location.kind === 'fuel' || (location.kind === 'base' && location.refuel)
+export const isAvailable = (location: Location) => location.available !== false
+export const hasFuel = (location: Location) => isAvailable(location) &&
+  (location.kind === 'fuel' || (location.kind !== 'rescue' && location.refuel))
+export const servicesOf = (location: Location): readonly Service[] =>
+  location.kind === 'rescue' ? [] : location.services ?? (location.kind === 'destination' ? ['reception'] : [])
+export const provides = (location: Location, service: Service) => isAvailable(location) && servicesOf(location).includes(service)
+export const unitsOf = (location: Location): Unit[] => location.kind !== 'base' ? [] : [
+  { profile: location.profile, count: location.aircraft, role: location.role ?? 'general' }, ...(location.extra ?? []),
+]
+export const hasMedicalDemand = (scenario: Scenario) => scenario.locations.some(site =>
+  site.kind === 'rescue' && site.people > 0 && (site.demand?.medical ?? scenario.medical.medical) > 0)
+export const totalPeople = (scenario: Scenario) => scenario.locations.reduce((sum, item) => sum + (item.kind === 'rescue' ? item.people : 0), 0)
+export const totalAircraft = (scenario: Scenario) => scenario.locations.reduce((sum, item) =>
+  sum + (isAvailable(item) ? unitsOf(item).reduce((units, unit) => units + unit.count, 0) : 0), 0)
+
 export const byId = <T extends { id: string }>(a: T, b: T) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 export const NM_KM = 1.852
 export const flightMinutes = (km: number, knots: number) => 60 * km / (knots * NM_KM)
@@ -80,54 +170,23 @@ export const profiles: Profile[] = [
   { id: 'hh60', name: 'HH-60J thesis example', knots: 140, rangeNm: 300, capacity: 6, reserve: .2, prep: 5, pickup: 7, unload: 5, refuel: 15 },
 ]
 
+/** All probabilities and durations here are illustrative assumptions, not medical estimates. */
+export const defaultMedical = (): Medical => ({
+  medical: 0, higher: 0, escalate: 0, careKnown: 'triage', direct: false, transfer: 'helicopter',
+  shelterMove: 'none', abstractMinutes: 60, triageMinutes: 5, care1Minutes: 90, care2Minutes: 240,
+})
+export const defaultPriority = (): Priority => ({ rescue: 3, medical: 2, advanced: 1, shelter: 1, waitingPerHour: 0 })
+export const defaultGenerator = (origins = 5): Generator => ({
+  origins, population: origins * 11, distribution: 'central', bases: 2, fuel: 1, reception: 1, shelters: 0, care1: 0, care2: 0,
+  capacity: 'unlimited', fleet: [{ profile: 'medium', count: 2, role: 'general' }],
+})
+export const defaultSettings = (): Scenario['settings'] => ({
+  scenarioSeed: 2025, seed: 3701, grid: 25, coverageRuns: 100, operationRuns: 100, horizon: 360,
+  policy: 'earliest', compare: false, speedMin: .8, speedMax: 1.2, delayMin: 0, delayMax: 10,
+  coverageMethod: 'dispatch', coverageTarget: 'reception', threshold: 60,
+})
+
 export const makeLocation = (id: string, name: string, kind: Kind, lat: number, lon: number, opts: Partial<Location> = {}): Location =>
   ({ id, name, kind, lat, lon, aircraft: 0, people: 0, refuel: false, profile: 'medium', ...opts })
 
-export function preset(which: 'finland' | 'cascadia'): Scenario {
-  const finland = which === 'finland'
-  const locations = finland ? [
-    makeLocation('b1', 'West operating base', 'base', 61.421, 23.604, { aircraft: 2, refuel: true }),
-    makeLocation('b2', 'East operating base', 'base', 61.455, 24.066, { aircraft: 1, profile: 'light' }),
-    makeLocation('f1', 'North fuel staging', 'fuel', 61.632, 23.863),
-    makeLocation('r1', 'North shore group', 'rescue', 61.578, 23.747, { people: 18 }),
-    makeLocation('r2', 'West flood group', 'rescue', 61.474, 23.454, { people: 12 }),
-    makeLocation('r3', 'East flood group', 'rescue', 61.521, 24.017, { people: 15 }),
-    makeLocation('d1', 'South evacuation center', 'destination', 61.374, 23.812),
-    makeLocation('d2', 'East evacuation center', 'destination', 61.592, 24.223),
-  ] : [
-    makeLocation('b1', 'Coast Guard station (historical model)', 'base', 48.140266, -123.408329, { aircraft: 2, refuel: true, profile: 'hh60' }),
-    makeLocation('b2', 'National Guard base (historical model)', 'base', 46.977662, -123.664303, { aircraft: 1, profile: 'hh60' }),
-    makeLocation('f1', 'Local staging (fictional)', 'fuel', 47.058, -123.891),
-    makeLocation('r1', 'Coastal group A (synthetic)', 'rescue', 46.9, -124.07, { people: 18 }),
-    makeLocation('r2', 'Coastal group B (synthetic)', 'rescue', 47.018, -124.128, { people: 15 }),
-    makeLocation('r3', 'Coastal group C (synthetic)', 'rescue', 46.704, -123.984, { people: 12 }),
-    makeLocation('d1', 'Tacoma (historical model)', 'destination', 47.259506, -122.451998),
-    makeLocation('d2', 'Inland evacuation center (fictional)', 'destination', 46.97, -123.64),
-  ]
-  return {
-    name: finland ? 'Finland flood rescue' : 'Cascadia tsunami rescue',
-    bounds: finland ? { south: 61.36, north: 61.65, west: 23.4, east: 24.28 } :
-      { south: 46.644157, north: 47.099357, west: -124.279615, east: -123.728191 },
-    locations, profiles: profiles.map(profile => ({ ...profile })),
-    settings: { scenarioSeed: 2025, seed: 3701, grid: 25, coverageRuns: 100, operationRuns: 100, horizon: 360,
-      policy: 'earliest', compare: false, speedMin: .8, speedMax: 1.2, delayMin: 0, delayMax: 10, complexity: 5 },
-  }
-}
-
-export function generateDemo(scenario: Scenario): Scenario {
-  const { bounds, settings } = scenario
-  const random = rng(seedFor(settings.scenarioSeed, 'demo'))
-  const point = (y: number, x: number) => ({
-    lat: bounds.south + y * (bounds.north - bounds.south),
-    lon: bounds.west + x * (bounds.east - bounds.west),
-  })
-  const object = (id: string, name: string, kind: Kind, where: Point, fields: Partial<Location> = {}) =>
-    makeLocation(id, name, kind, where.lat, where.lon, { profile: scenario.profiles[0].id, ...fields })
-  return { ...scenario, name: 'Seeded synthetic rescue', locations: [
-    object('base', 'Synthetic operating base', 'base', point(.5, .5), { aircraft: Math.min(4, 1 + Math.floor(settings.complexity / 3)), refuel: true }),
-    object('destination', 'Synthetic evacuation center', 'destination', point(.54, .53)),
-    object('fuel', 'Synthetic fuel staging', 'fuel', point(.46, .47)),
-    ...Array.from({ length: settings.complexity }, (_, index) =>
-      object('site-' + index, 'Synthetic rescue site ' + (index + 1), 'rescue', point(.35 + .3 * random(), .35 + .3 * random()), { people: 4 + Math.floor(random() * 15) })),
-  ] }
-}
+export { generateDemo, preset } from './presets'

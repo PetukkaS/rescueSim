@@ -1,4 +1,4 @@
-import type { OperationRun } from './operation'
+import type { OperationRun, Segment } from './operation'
 import type { Point } from './scenario'
 
 function latest<T>(items: readonly T[], time: number, at: (item: T) => number) {
@@ -39,9 +39,28 @@ export function traceFrame(run: OperationRun, time: number) {
     const progress = (time - step.start) / (step.end - step.start)
     const point = step.flight ? interpolate(step.from, step.to, progress) : step.from
     const fuel = step.state === 'refueling' ? step.fuelStart : step.fuelStart + progress * (step.fuelEnd - step.fuelStart)
-    return { id: item.id, lat: point.lat, lon: point.lon, state: step.state, load: step.load, fuel }
+    return { id: item.id, lat: point.lat, lon: point.lon, state: step.state, load: step.load, fuel,
+      task: step.task, siteId: step.siteId, destinationId: step.destinationId }
   })
   const sites = trace.sites.map(item => latest(item.snapshots, time, snapshot => snapshot.time)!)
   const delivered = latest(trace.deliveries, time, event => event.time)!.delivered
-  return { aircraft, sites, delivered }
+  const at = <T extends { time: number }>(items: readonly T[]) => latest(items, time, item => item.time)
+  const facilities = trace.facilities.map(item => ({ id: item.id, name: item.name, ...at(item.snapshots)! }))
+  const series = at(trace.series)?.values
+  const states = at(trace.states)?.values
+  const blocked = at(trace.blocked)?.people
+  const abstract = trace.abstract.filter(move => move.start <= time && time < move.end)
+  // Active missions are drawn from origin to destination; completed ones are counted from recorded segments.
+  const active: { id: string; task: Segment['task']; from: Point; to: Point }[] = []
+  const completed = { primary: 0, medical: 0, shelter: 0 }
+  for (const item of trace.aircraft) {
+    for (const segment of item.segments) {
+      if (segment.start > time) break
+      if (segment.state === 'unloading' && segment.end <= time) completed[segment.task]++
+    }
+    const current = latest(item.segments, time, segment => segment.start)
+    if (!current || time >= current.end || current.returning) continue
+    active.push({ id: item.id, task: current.task, from: current.pickupPoint, to: current.dropPoint })
+  }
+  return { aircraft, sites, delivered, facilities, series, states, blocked, abstract, active, completed }
 }

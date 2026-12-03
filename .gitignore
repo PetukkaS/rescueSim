@@ -3,3 +3,16 @@ dist/
 THESIS.pdf
 .thesis-extract.txt
 .smoke/
+
+# Private development material and unpublished sources
+BUILD_PROMPT.md
+*.pdf
+
+# Credentials and machine-specific configuration
+.env
+.env.*
+*.local
+*.log
+.claude/
+.vscode/
+.idea/
