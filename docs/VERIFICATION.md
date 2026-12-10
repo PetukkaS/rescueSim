@@ -4,7 +4,7 @@ Records of what was checked for each release. They are not a validation of the m
 
 ## v0.3.0 (10 December 2026)
 
-Local checks on the release branch, Windows, Node 26. Deployment checks are added after publishing.
+Release commit `2d69eac`. Local checks on the release branch, Windows, Node 26; deployment checks after publishing.
 
 | Check | Result |
 |---|---|
@@ -14,6 +14,8 @@ Local checks on the release branch, Windows, Node 26. Deployment checks are adde
 | `npm run benchmark:thesis` | Script as printed within Monte Carlo noise of digitized Figure 3.2; see [Methodology](../METHODOLOGY.md#thesis-benchmark) |
 | Production preview under `/rescueSim/`, Chrome, desktop: guided case study, fleet comparison, playback, every preset in both modes, GeoJSON import, three downloads, reload, confirmation before replacing a saved scenario | Pass, no console or page errors |
 | Dark theme and 390 px phone layout (emulated), case study first step | Pass |
+| GitHub Actions [run 48633695211](https://github.com/PetukkaS/rescueSim/actions/runs/48633695211): build, tests, deploy | Pass |
+| Public site, Chrome on desktop: case study, fleet comparison, playback, every preset in both modes, import, downloads, reload; PDF and private notes not served | Pass, no console or page errors |
 
 One independent fresh-context review (read-only) found no determinism or conservation defect and eleven others (six medium, five low): import work limits, imported-layer identity, stale layer loads, provenance wording, demand after the horizon, labels, overwriting saved work, losing a comparison, stale hazard references and a half-applied import. All were addressed, with tests for the model-level ones. The corrections were not independently re-reviewed.
 
