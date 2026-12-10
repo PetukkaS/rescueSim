@@ -7,6 +7,10 @@ import type { Bounds, Location, Point } from './model/scenario'
 import { validateBounds } from './model/validation'
 import { capabilities, entityLabel, entityOf, glyph, mapStatus, percent, ramp, timeCutoffs } from './ui'
 import type { Entity } from './ui'
+import { extentImage, intensityImage, populationImage } from './hazardUi'
+import type { HazardView } from './hazardUi'
+import { HazardToggles } from './HazardPanel'
+import type { HazardLayer } from './model/hazard'
 
 export type Frame = ReturnType<typeof traceFrame>
 export type Placement = 'base' | 'fuel' | 'rescue' | 'reception' | 'shelter' | 'care1' | 'care2'
@@ -86,6 +90,12 @@ interface Props {
   metric: CoverageLayer
   cellIndex: number | null
   frame?: Frame | null
+  hazard: HazardLayer | null
+  hazardView: HazardView
+  setHazardView: (view: HazardView) => void
+  thresholds: readonly number[]
+  /** Replaces the badge and colour of rescue origins, for reach and service displays. */
+  siteMarks: Map<string, { color: string; badge: string; detail: string }> | null
   onSelect: (id: string) => void
   onPoint: (point: Point) => void
   onMove: (id: string, point: Point) => void
@@ -94,10 +104,11 @@ interface Props {
 }
 
 export default function StudyMap(props: Props) {
-  const { bounds, fit, locations, selected, action, grid, metric, cellIndex, frame } = props
+  const { bounds, fit, locations, selected, action, grid, metric, cellIndex, frame, hazard, hazardView, thresholds, siteMarks } = props
   const element = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map>(null)
   const tile = useRef<L.TileLayer>(null)
+  const hazardGroup = useRef<L.LayerGroup>(null)
   const groups = useRef<{ area: L.LayerGroup; heat: L.LayerGroup; routes: L.LayerGroup; objects: L.LayerGroup; aircraft: L.LayerGroup }>(null)
   const canvas = useRef<L.Canvas>(null)
   const markers = useRef(new Map<string, L.Marker | L.CircleMarker>())
@@ -120,6 +131,8 @@ export default function StudyMap(props: Props) {
     L.control.scale({ position: 'bottomright', imperial: false }).addTo(m)
     m.attributionControl.setPrefix(false)
     m.createPane('heat').style.zIndex = '250'
+    m.createPane('hazard').style.zIndex = '240'
+    hazardGroup.current = L.layerGroup().addTo(m)
     const created = { area: L.layerGroup().addTo(m), heat: L.layerGroup().addTo(m), routes: L.layerGroup().addTo(m),
       objects: L.layerGroup().addTo(m), aircraft: L.layerGroup().addTo(m) }
     tile.current = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -142,6 +155,34 @@ export default function StudyMap(props: Props) {
     const stored = markers.current, flying = aircraftMarkers.current
     return () => { observer.disconnect(); m.remove(); stored.clear(); flying.clear() }
   }, [])
+
+  const intensity = useMemo(() => hazard && hazardView.intensity ? intensityImage(hazard, thresholds) : null, [hazard, hazardView.intensity, thresholds])
+  const extent = useMemo(() => hazard && hazardView.extent && !hazard.outlines ? extentImage(hazard) : null, [hazard, hazardView.extent])
+  const people = useMemo(() => hazard?.population && hazardView.population ? populationImage(hazard) : null, [hazard, hazardView.population])
+  useEffect(() => {
+    const layer = hazardGroup.current!
+    layer.clearLayers()
+    if (!hazard) return
+    const options = { pane: 'hazard', className: 'hazard-image', interactive: false, opacity: hazardView.opacity }
+    for (const url of [intensity, people, extent]) if (url) L.imageOverlay(url, box(hazard.bounds), options).addTo(layer)
+    if (hazardView.extent && hazard.outlines) for (const ring of hazard.outlines) {
+      L.polyline(ring.map(([lon, lat]) => [lat, lon] as L.LatLngTuple), { renderer: canvas.current!, interactive: false, color: '#e8590c', weight: 1.5 }).addTo(layer)
+    }
+  }, [hazard, intensity, extent, people, hazardView.extent, hazardView.opacity])
+
+  // First wave arrival points, filled once playback time has passed them.
+  const clock = frame?.time ?? null
+  const arrived = clock === null ? -1 : hazard?.arrivals?.filter(item => item.minutes <= clock).length ?? 0
+  useEffect(() => {
+    if (!hazard?.arrivals || !hazardView.arrivals) return
+    const marks = hazard.arrivals.map(item => {
+      const reached = clock !== null && item.minutes <= clock
+      return L.circleMarker(toLeaflet(item), { radius: reached ? 9 : 6, weight: 2, color: '#0b2c6b', fillColor: reached ? '#e8590c' : '#ffffff', fillOpacity: .95 })
+        .bindTooltip(text(item.name + ' · wave ' + item.minutes + ' min'), { permanent: true, direction: 'left', offset: [-8, 0], className: 'arrival' })
+        .addTo(map.current!)
+    })
+    return () => { for (const mark of marks) mark.remove() }
+  }, [hazard, hazardView.arrivals, arrived])
 
   useEffect(() => {
     if (layers.basemap) tile.current!.addTo(map.current!)
@@ -191,6 +232,19 @@ export default function StudyMap(props: Props) {
     }
   }, [locations, selected, layers])
 
+  // Reach and service colouring of rescue origins.
+  useEffect(() => {
+    for (const item of locations) {
+      const marker = markers.current.get(item.id)
+      if (item.kind !== 'rescue' || !marker) continue
+      const mark = siteMarks?.get(item.id)
+      if (marker instanceof L.Marker) {
+        const element = marker.getElement()
+        if (element) element.style.background = mark?.color ?? ''
+      } else marker.setStyle({ fillColor: mark?.color ?? entityColor.origin })
+    }
+  }, [locations, selected, layers, siteMarks])
+
   useEffect(() => {
     if (locations.length > DOM_MARKERS) return
     const waiting = new Map(frame?.sites.map(site => [site.id, site.waiting]))
@@ -201,8 +255,12 @@ export default function StudyMap(props: Props) {
       let badge = '', detail = capabilities(item).join(', ')
       if (item.kind === 'rescue') {
         const people = waiting.get(item.id) ?? item.people
-        badge = String(people)
-        detail = people + ' waiting'
+        // The unplayed view at minute 0 and result colouring describe all demand, so nothing is pending there.
+        const pending = !siteMarks && !!frame && frame.time > 0 && (item.releaseMinutes ?? 0) > frame.time
+        const mark = siteMarks?.get(item.id)
+        badge = pending ? '' : mark ? mark.badge : String(people)
+        detail = pending ? item.people + ' people, appearing at minute ' + item.releaseMinutes : mark ? mark.detail : people + ' waiting'
+        marker.getElement()?.classList.toggle('pending', pending)
       }
       const state = facilities.get(item.id)
       if (state) {
@@ -221,7 +279,7 @@ export default function StudyMap(props: Props) {
       }
       marker.setTooltipContent(text(item.name + ' · ' + detail))
     }
-  }, [locations, selected, layers, frame])
+  }, [locations, selected, layers, frame, siteMarks])
 
   const image = useMemo(() => grid ? heatmapImage(grid, metric) : null, [grid, metric])
   useEffect(() => {
@@ -292,6 +350,7 @@ export default function StudyMap(props: Props) {
       <button aria-expanded={layersOpen} onClick={() => setLayersOpen(!layersOpen)}>Layers and legend</button>
     </div>
     {layersOpen && <div className="map-legend glass">
+      {hazard && <HazardToggles layer={hazard} view={hazardView} setView={props.setHazardView} thresholds={thresholds} />}
       <fieldset><legend>Display layers</legend>
         {(Object.keys(layerNames) as (keyof Layers)[]).map(key => <label key={key} className="check">
           <input type="checkbox" checked={layers[key]} onChange={event => setLayers({ ...layers, [key]: event.target.checked })} />{layerNames[key]}</label>)}

@@ -18,8 +18,11 @@ export const SERIES = ['rescued', 'safe', 'lowerCare', 'higherCare', 'sheltered'
 export type SeriesKey = typeof SERIES[number]
 export const SERIES_POINTS = 61
 /** Past this many snapshots, a trace keeps at most one per horizon / TRACE_BUCKETS minutes. */
-const TRACE_DENSE = 5000
-export const TRACE_BUCKETS = 20_000
+export const TRACE_DENSE = 5000
+export const TRACE_BUCKETS = 5000
+/** Playback records at most this many flight and service segments; later aircraft movement is not animated. */
+export const MAX_TRACE_SEGMENTS = 60_000
+const MAX_TRACE_ABSTRACT = 20_000
 export const HIST_BINS = 240
 export const REASONS = ['aircraft-busy', 'no-route', 'no-eligible-aircraft', 'no-destination', 'destination-full', 'triage-queue'] as const
 export type Reason = typeof REASONS[number]
@@ -46,13 +49,17 @@ export type Trace = {
   states: { time: number; values: number[] }[]
   abstract: { from: Point; to: Point; start: number; end: number; count: number; need: Service }[]
   blocked: { time: number; people: number[] }[]
+  /** Counters are sampled in time (long traces only). */
+  sampled: boolean
+  /** Minute from which aircraft movement is no longer recorded, or null. */
+  truncatedAt: number | null
 }
 
 // Slot and need indexes follow SERVICES: reception, shelter, care1, care2.
 const RECEPTION = 0, SHELTER = 1, CARE1 = 2, CARE2 = 3, SLOTS = 4
 const NEEDS = [CARE2, CARE1, SHELTER]
 const PRIMARY = 0, MEDICAL = 1, SHELTER_MISSION = 2
-const TRIAGE_EVENT = 0, CARE_EVENT = 1, ABSTRACT_EVENT = 2
+const TRIAGE_EVENT = 0, CARE_EVENT = 1, ABSTRACT_EVENT = 2, WAKE_EVENT = 3
 
 type Queue = { ids: number[]; head: number }
 const queue = (): Queue => ({ ids: [], head: 0 })
@@ -65,7 +72,7 @@ function take(q: Queue, count: number) {
 }
 
 type Facts = { able: boolean; slots: number[]; reachable: boolean; toReception: boolean; toCare: boolean }
-type Task = { kind: number; origin: number; level: number; queue: Queue; weight: number; need: number; facts?: Facts }
+type Task = { kind: number; origin: number; level: number; queue: Queue; weight: number; need: number; release: number; facts?: Facts }
 type Job = {
   plan: Plan; task: Task; ids: number[]; slot: number; step: number; load: number; end: number; started: number
   duration: (step: Activity) => number; waitFrom: number | null
@@ -87,6 +94,12 @@ export function operationModel(scenario: Scenario) {
   const limits = facilities.flatMap(item => SERVICES.map(service => !provides(item, service) ? 0 : item.capacity?.[service] ?? Infinity))
   const { medical, priority, settings } = scenario
   const horizon = settings.horizon
+  const releases = sites.map(site => site.releaseMinutes ?? 0)
+  const opens = facilities.map(item => item.opensMinutes ?? 0)
+  const closes = facilities.map(item => item.closesMinutes ?? Infinity)
+  /** Instants at which demand or facility availability changes, so dispatch is reconsidered. */
+  const changes = [...new Set([...releases.filter((_, s) => sites[s].people > 0), ...opens, ...closes])]
+    .filter(at => at > 0 && at <= horizon).sort((a, b) => a - b)
   const triaging = hasMedicalDemand(scenario)
   const knownAtPickup = medical.careKnown === 'pickup'
   const abstractNeed = (need: number) => (need === SHELTER ? medical.shelterMove : medical.transfer) === 'abstract'
@@ -164,7 +177,7 @@ export function operationModel(scenario: Scenario) {
         queues[level].ids.push(person)
       }
       queues.forEach((q, level) => {
-        if (q.ids.length) tasks.push({ kind: PRIMARY, origin: placeIndex.get(site)!, level, queue: q, need: s,
+        if (q.ids.length) tasks.push({ kind: PRIMARY, origin: placeIndex.get(site)!, level, queue: q, need: s, release: releases[s],
           weight: (priority.rescue + (level === 2 ? priority.advanced : 0)) * (site.priority ?? 1) })
       })
     })
@@ -173,7 +186,7 @@ export function operationModel(scenario: Scenario) {
         if (abstractNeed(slot)) continue
         const base = slot === SHELTER ? priority.shelter : priority.medical + (slot === CARE2 ? priority.advanced : 0)
         tasks.push({ kind: slot === SHELTER ? SHELTER_MISSION : MEDICAL, origin: placeIndex.get(facility)!, level: slot, queue: pending[f][slot],
-          need: f, weight: base * (facility.priority ?? 1) })
+          need: f, release: 0, weight: base * (facility.priority ?? 1) })
       }
     })
 
@@ -183,12 +196,15 @@ export function operationModel(scenario: Scenario) {
       aircraft: aircraft.map(item => ({ id: item.asset.id, role: item.asset.role, origin: { lat: item.position.lat, lon: item.position.lon }, segments: [] })),
       sites: siteStates.map(item => ({ id: item.id, snapshots: [{ ...item, time: 0 }] })),
       facilities: facilities.map(item => ({ id: item.id, name: item.name, snapshots: [] })),
-      deliveries: [{ time: 0, delivered: 0 }], series: [], states: [], abstract: [], blocked: [],
+      deliveries: [{ time: 0, delivered: 0 }], series: [], states: [], abstract: [], blocked: [], sampled: false, truncatedAt: null,
     } : null
+    let segments = 0
+    const within = new Float64Array(sites.length)
+    const deliveryMinutes = new Float64Array(sites.length)
 
     const events = new EventQueue<Timer | null>()
     let sequence = 0
-    let time = 0, sorties = 0, active = 0, refuels = 0, abstractMoved = 0, inFlightAbstract = 0, pendingTimers = 0
+    let time = 0, sorties = 0, active = 0, refuels = 0, abstractMoved = 0, inFlightAbstract = 0
     let completionTime: number | null = total === 0 ? 0 : null
     let safeTime: number | null = total === 0 ? 0 : null
     let operationEnd: number | null = null
@@ -199,7 +215,8 @@ export function operationModel(scenario: Scenario) {
       counts[next]++
       state[id] = next
     }
-    const free = (slot: number) => limits[slot] - used[slot] - reserved[slot]
+    const open = (f: number) => time >= opens[f] && time < closes[f]
+    const free = (slot: number) => open(Math.floor(slot / SLOTS)) ? limits[slot] - used[slot] - reserved[slot] : 0
     function release(id: number) {
       const slot = slotOf[id]
       if (slot < 0) return
@@ -219,7 +236,6 @@ export function operationModel(scenario: Scenario) {
       if (need[id]) careHist[bin(time)]++
     }
     function schedule(delay: number, data: Timer) {
-      pendingTimers++
       events.push({ time: time + delay, rank: 1, order: sequence++, data })
     }
     function await_(id: number, f: number, slot: number, name: number) {
@@ -262,8 +278,8 @@ export function operationModel(scenario: Scenario) {
     }
     function startTriage(f: number) {
       const station = triage[f], facility = facilities[f]
-      const open = (facility.triageStations ?? Infinity) - station.busy
-      const count = Math.min(open, size(station.queue))
+      const stations = (facility.triageStations ?? Infinity) - station.busy
+      const count = Math.min(stations, size(station.queue))
       if (count <= 0) return
       const ids = take(station.queue, count)
       station.busy += count
@@ -305,7 +321,9 @@ export function operationModel(scenario: Scenario) {
               schedule(medical.abstractMinutes, { kind: ABSTRACT_EVENT, facility: to, ids, slot })
               abstractMoved += count
               inFlightAbstract += count
-              trace?.abstract.push({ from: facilities[f], to: facilities[to], start: time, end: time + medical.abstractMinutes, count, need: SERVICES[slot] })
+              if (trace && trace.abstract.length < MAX_TRACE_ABSTRACT) {
+                trace.abstract.push({ from: facilities[f], to: facilities[to], start: time, end: time + medical.abstractMinutes, count, need: SERVICES[slot] })
+              }
               moved = true
             }
           }
@@ -313,9 +331,10 @@ export function operationModel(scenario: Scenario) {
       }
     }
     function timer(event: Timer) {
-      pendingTimers--
       const f = event.facility
-      if (event.kind === TRIAGE_EVENT) {
+      if (event.kind === WAKE_EVENT) {
+        for (let i = 0; i < facilities.length; i++) dirty.push(i)
+      } else if (event.kind === TRIAGE_EVENT) {
         triage[f].busy -= event.ids.length
         for (const id of event.ids) resolve(id, f)
         startTriage(f)
@@ -342,7 +361,10 @@ export function operationModel(scenario: Scenario) {
     const groundService = (step: Activity) => step.state === 'pickup' || step.state === 'unloading' || step.state === 'refueling'
     function beginSegment(index: number, step: Activity | (Omit<Activity, 'state'> & { state: 'waiting' }), start: number, end: number) {
       const job = aircraft[index].job!
-      trace?.aircraft[index].segments.push({ ...step, start, end, load: job.load, siteId: places[job.task.origin].id,
+      if (!trace) return
+      if (segments >= MAX_TRACE_SEGMENTS) { trace.truncatedAt ??= start; return }
+      segments++
+      trace.aircraft[index].segments.push({ ...step, start, end, load: job.load, siteId: places[job.task.origin].id,
         task: MISSION_TYPES[job.task.kind], destinationId: job.plan.destination.id,
         pickupPoint: job.plan.activities[job.plan.pickupIndex].from, dropPoint: job.plan.destination,
         returning: job.step > job.plan.evacuationIndex })
@@ -389,7 +411,7 @@ export function operationModel(scenario: Scenario) {
       if (next === undefined) padBusy.set(place, padBusy.get(place)! - 1)
       else { endWait(next); runActivity(next) }
     }
-    function siteSnapshot(s: number) { trace?.sites[s].snapshots.push({ ...siteStates[s], time }) }
+    function siteSnapshot(s: number) { if (trace) keep(trace.sites[s].snapshots, { ...siteStates[s], time }) }
 
     function finishActivity(index: number) {
       const item = aircraft[index], job = item.job!
@@ -421,7 +443,10 @@ export function operationModel(scenario: Scenario) {
           cumulative.safe += job.ids.length
           if (cumulative.safe === total) safeTime = time
           safeHist[bin(time)] += job.ids.length
-          trace?.deliveries.push({ time, delivered: cumulative.safe })
+          const waited = time - releases[job.task.need]
+          deliveryMinutes[job.task.need] += waited * job.ids.length
+          if (waited <= settings.threshold) within[job.task.need] += job.ids.length
+          if (trace) keep(trace.deliveries, { time, delivered: cumulative.safe })
         }
         for (const id of job.ids) {
           if (slot === SHELTER) shelter(id, f)
@@ -479,7 +504,7 @@ export function operationModel(scenario: Scenario) {
 
     function score(task: Task) {
       if (!priority.waitingPerHour) return task.weight
-      const oldest = task.kind === PRIMARY ? 0 : since[task.queue.ids[task.queue.head]]
+      const oldest = task.kind === PRIMARY ? task.release : since[task.queue.ids[task.queue.head]]
       return task.weight + priority.waitingPerHour * (time - oldest) / 60
     }
     function candidates(item: Aircraft, open: Task[]): Found {
@@ -499,7 +524,7 @@ export function operationModel(scenario: Scenario) {
     /** Picks among feasible aircraft/task pairs of the highest priority, then applies the policy. */
     function assign() {
       if (active === aircraft.length) return false
-      const open = tasks.filter(task => size(task.queue) > 0)
+      const open = tasks.filter(task => task.release <= time && size(task.queue) > 0)
       if (!open.length) return false
       // Aircraft sharing position, profile and role have identical options.
       const groups = new Map<number, Found>()
@@ -572,6 +597,8 @@ export function operationModel(scenario: Scenario) {
     }
     function blockedReason(task: Task, idle: Map<number, number>): number {
       const { able, slots, reachable, toReception, toCare } = facts(task)
+      // A usable ward at the same site is a bed wait whatever the fleet can do, unless somewhere else has room.
+      if (task.kind !== PRIMARY && limits[task.need * SLOTS + task.level] > 0 && (!able || !slots.some(slot => free(slot) > 0))) return 4
       if (!able) return 2
       // With no other site to fly to, a full local service is a capacity wait, not a missing facility.
       if (!slots.length) return task.kind !== PRIMARY && limits[task.need * SLOTS + task.level] > 0 ? 4 : 3
@@ -598,7 +625,7 @@ export function operationModel(scenario: Scenario) {
     function measureBlocked() {
       const people = new Array<number>(REASONS.length).fill(0)
       const idle = new Map<number, number>()
-      for (const task of tasks) if (size(task.queue)) people[blockedReason(task, idle)] += size(task.queue)
+      for (const task of tasks) if (task.release <= time && size(task.queue)) people[blockedReason(task, idle)] += size(task.queue)
       if (anyoneQueued()) for (let f = 0; f < facilities.length; f++) {
         people[5] += size(triage[f].queue)
         for (const slot of NEEDS) {
@@ -629,29 +656,42 @@ export function operationModel(scenario: Scenario) {
     const anyoneQueued = () => counts[S.awaitingTriage] + counts[S.inTriage] + counts[S.awaitingMedicalTransfer] +
       counts[S.awaitingAdvancedTransfer] + counts[S.awaitingShelterTransfer] > 0
     const facilityQueue = (f: number) => size(triage[f].queue) + NEEDS.reduce((sum, slot) => sum + size(pending[f][slot]), 0)
-    /** Replaces the last entry when it is at the same instant, or in the same bucket of a long trace. */
-    function keep<T extends { time: number }>(list: T[], entry: T) {
-      const last = list.at(-1)
-      const bucket = (at: number) => Math.floor(at / horizon * TRACE_BUCKETS)
-      if (last && (last.time === entry.time || (list.length > TRACE_DENSE && bucket(last.time) === bucket(entry.time)))) list[list.length - 1] = entry
+    /**
+     * Replaces the last entry when it is at the same instant. In a long trace every stream is moved to
+     * the end of a shared time bucket, so counters shown together always come from the same instant.
+     */
+    function keep<T extends { time: number }>(list: T[], entry: T, exact = false) {
+      if (!exact && trace!.sampled) {
+        const width = horizon / TRACE_BUCKETS
+        entry.time = Math.min(horizon, Math.ceil(entry.time / width) * width)
+      }
+      let last = list.at(-1)
+      while (exact && last && last.time > entry.time) { list.pop(); last = list.at(-1) }
+      if (last && last.time === entry.time) list[list.length - 1] = entry
       else list.push(entry)
     }
-    function snapshot() {
+    function snapshot(final = false) {
       if (!trace) return
+      if (trace.series.length > TRACE_DENSE) trace.sampled = true
       for (let f = 0; f < facilities.length; f++) {
         const next: FacilitySnapshot = { time, reception: used[f * SLOTS], shelter: used[f * SLOTS + SHELTER], care1: used[f * SLOTS + CARE1],
           care2: used[f * SLOTS + CARE2], triageQueue: size(triage[f].queue) + triage[f].busy, pendingCare1: size(pending[f][CARE1]),
           pendingCare2: size(pending[f][CARE2]), pendingShelter: size(pending[f][SHELTER]) }
         const list = trace.facilities[f].snapshots
         const last = list.at(-1)
-        if (last && (Object.keys(next) as (keyof FacilitySnapshot)[]).every(key => key === 'time' || last[key] === next[key])) continue
-        keep(list, next)
+        if (!final && last && (Object.keys(next) as (keyof FacilitySnapshot)[]).every(key => key === 'time' || last[key] === next[key])) continue
+        keep(list, next, final)
       }
-      keep(trace.series, { time, values: values() })
-      keep(trace.states, { time, values: counts.slice() })
-      keep(trace.blocked, { time, people: blockedNow })
+      keep(trace.series, { time, values: values() }, final)
+      keep(trace.states, { time, values: counts.slice() }, final)
+      keep(trace.blocked, { time, people: blockedNow }, final)
+      if (final) {
+        siteStates.forEach((site, s) => keep(trace.sites[s].snapshots, { ...site, time }, true))
+        keep(trace.deliveries, { time, delivered: cumulative.safe }, true)
+      }
     }
 
+    for (const at of changes) events.push({ time: at, rank: 1, order: sequence++, data: { kind: WAKE_EVENT, facility: -1, ids: [], slot: 0 } })
     let termination: 'complete' | 'horizon' | 'no-feasible-assignment' = 'complete'
     while (true) {
       // Finish all events at this instant (aircraft in fleet order first) before dispatching again.
@@ -679,7 +719,9 @@ export function operationModel(scenario: Scenario) {
         }
       }
       if (next === Infinity) {
-        termination = cumulative.complete === total ? 'complete' : time >= horizon ? 'horizon' : 'no-feasible-assignment'
+        // Demand that appears after the horizon was cut off by it, not found infeasible.
+        const late = releases.some((at, s) => at > horizon && sites[s].people > 0)
+        termination = cumulative.complete === total ? 'complete' : time >= horizon || late ? 'horizon' : 'no-feasible-assignment'
         break
       }
       if (next > horizon) {
@@ -702,7 +744,9 @@ export function operationModel(scenario: Scenario) {
     sample(horizon, true)
     if (trace) {
       time = Math.max(time, elapsed)
-      snapshot()
+      // Streams that need no closing entry keep their exact times when nothing was sampled.
+      if (trace.sampled) snapshot(true)
+      else snapshot()
     }
     return {
       total, delivered: cumulative.safe, unresolved: total - cumulative.safe, incomplete: total - cumulative.complete,
@@ -715,6 +759,8 @@ export function operationModel(scenario: Scenario) {
         peak: SERVICES.map((_, slot) => peak[f * SLOTS + slot]), occupancy: SERVICES.map((_, slot) => used[f * SLOTS + slot]),
         meanQueue: queueMinutes[f] / horizon, peakQueue: queuePeak[f], pending: facilityQueue(f) })),
       series, safeHist, careHist,
+      /** Per rescue origin: people received safe within the threshold, and total minutes from appearance to safety. */
+      service: { within, minutes: deliveryMinutes },
       /** Largest absolute inconsistency found in slot accounting; zero in a correct run. */
       accountingError: accountingError(),
     }

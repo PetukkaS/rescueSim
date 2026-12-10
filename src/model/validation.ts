@@ -1,5 +1,5 @@
-import { defaultGenerator, defaultMedical, defaultPriority, defaultSettings, ENGINE, km, LIMITS, ROLES, SCHEMA, SERVICES, unitsOf } from './scenario'
-import type { Bounds, Capacity, Generator, Kind, Location, Medical, Priority, Profile, Scenario, Unit } from './scenario'
+import { defaultDemand, defaultGenerator, defaultMedical, defaultPriority, defaultSettings, ENGINE, km, LIMITS, ROLES, SCHEMA, SERVICES, unitsOf } from './scenario'
+import type { Bounds, Capacity, DemandAssumptions, Generator, HazardReference, Kind, Location, Medical, Priority, Profile, Scenario, Unit } from './scenario'
 export { checkBudget } from './workload'
 
 function record(value: unknown, label: string): Record<string, unknown> {
@@ -121,7 +121,7 @@ export function validateScenario(value: unknown): Scenario {
       for (const service of SERVICES) if (c[service] !== undefined) capacity[service] = number(c[service], label + service + ' capacity', 0, 1_000_000, true)
       location.capacity = capacity
     }
-    const optional = (key: 'pads' | 'triageStations' | 'loadMinutes' | 'unloadMinutes' | 'triageMinutes' | 'care1Minutes' | 'care2Minutes' | 'priority',
+    const optional = (key: 'pads' | 'triageStations' | 'loadMinutes' | 'unloadMinutes' | 'triageMinutes' | 'care1Minutes' | 'care2Minutes' | 'priority' | 'releaseMinutes' | 'opensMinutes' | 'closesMinutes',
       name: string, min: number, max: number, integer = false) => {
       if (p[key] !== undefined) location[key] = number(p[key], label + name, min, max, integer)
     }
@@ -133,6 +133,9 @@ export function validateScenario(value: unknown): Scenario {
     optional('care1Minutes', 'lower-level care time', 0, 43_200)
     optional('care2Minutes', 'higher-level care time', 0, 43_200)
     optional('priority', 'priority multiplier', 0, 100)
+    optional('releaseMinutes', 'demand appearance time', 0, LIMITS.horizon)
+    optional('opensMinutes', 'opening time', 0, LIMITS.horizon)
+    optional('closesMinutes', 'closing time', 0, LIMITS.horizon)
     if (p.available !== undefined) location.available = boolean(p.available, label + 'availability')
     if (p.demand !== undefined) {
       const d = record(p.demand, label + 'demand override')
@@ -211,5 +214,26 @@ export function validateScenario(value: unknown): Scenario {
     capacity: choice(g.capacity, ['unlimited', 'limited'] as const, 'Capacity assumption'),
     fleet: list(g.fleet, 'Synthetic fleet', 0, 50).map(unit),
   }
-  return { name: string(data.name, 'Scenario name'), bounds, locations, profiles, medical, priority, generator, settings }
+  return { name: string(data.name, 'Scenario name'), bounds, locations, profiles, medical, priority, generator, settings,
+    ...(data.hazard === undefined ? {} : { hazard: validateHazard(data.hazard) }) }
+}
+
+export function validateDemand(value: unknown): DemandAssumptions {
+  const d = withDefaults(value, defaultDemand(), 'Demand assumptions')
+  const four = (entry: unknown, label: string) => list(entry, label, 4, 4).map(item => number(item, label, 0, 1))
+  const thresholds = list(d.thresholds, 'Intensity thresholds', 3, 3).map(item => number(item, 'Intensity threshold', 0, 1_000_000))
+  if (thresholds[0] > thresholds[1] || thresholds[1] > thresholds[2]) throw new Error('Intensity thresholds must increase.')
+  return {
+    thresholds, rescueShare: four(d.rescueShare, 'Rescue share'), medical: four(d.medical, 'Medical probability per class'),
+    weighting: choice(d.weighting, ['population', 'area'] as const, 'Demand weighting'),
+    areaPeople: number(d.areaPeople, 'People with area weighting', 0, LIMITS.people, true),
+    sites: number(d.sites, 'Demand clusters', 1, 1000, true),
+    release: choice(d.release, ['start', 'arrival'] as const, 'Demand appearance'),
+    accessDelayMinutes: number(d.accessDelayMinutes, 'Access delay', 0, 10_000),
+  }
+}
+
+function validateHazard(value: unknown): HazardReference {
+  const h = record(value, 'Hazard reference')
+  return { layer: string(h.layer, 'Hazard layer ID'), name: string(h.name, 'Hazard layer name'), assumptions: validateDemand(h.assumptions) }
 }

@@ -55,7 +55,7 @@ export const stateLabel: Record<PersonState, string> = {
 }
 export const reasonLabel: Record<Reason, string> = {
   'aircraft-busy': 'Eligible aircraft busy', 'no-route': 'No fuel-feasible route', 'no-eligible-aircraft': 'No eligible aircraft',
-  'no-destination': 'No facility offers the destination', 'destination-full': 'Destination at capacity', 'triage-queue': 'Triage queue',
+  'no-destination': 'No facility offers the destination', 'destination-full': 'Destination full or closed', 'triage-queue': 'Triage queue',
 }
 export const layerLabel: Record<CoverageLayer, string> = {
   response: 'Mean time to first response', pickup: 'Mean time to pickup complete', evacuation: 'Mean time to destination',

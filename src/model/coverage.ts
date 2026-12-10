@@ -122,11 +122,13 @@ export function coverageModel(scenario: Scenario) {
       }
 
       const candidates: Candidate[] = []
-      const routes = new Map<string, Plan | undefined>()
+      // Keyed by object and profile, not by joined identifiers, which could collide.
+      const routes = new Map<unknown, Map<unknown, Plan | undefined>>()
       assets.forEach((asset, assetIndex) => {
-        const key = asset.base.id + '|' + asset.profile.id
-        if (!routes.has(key)) routes.set(key, plan(asset.base, center, asset.profile, 1, destinations))
-        const route = routes.get(key)
+        let byProfile = routes.get(asset.base)
+        if (!byProfile) routes.set(asset.base, byProfile = new Map())
+        if (!byProfile.has(asset.profile)) byProfile.set(asset.profile, plan(asset.base, center, asset.profile, 1, destinations))
+        const route = byProfile.get(asset.profile)
         if (route) candidates.push({ assetIndex, siteIndex: 0, plan: route })
       })
       policies.forEach((policy, p) => {
@@ -170,4 +172,44 @@ export function coverage(scenario: Scenario, policies: Policy[], progress: (frac
     progress(to / cells)
   }
   return grids.map(grid => ({ policy: grid.policy, cells: Array.from({ length: cells }, (_, i) => cellAt(grid, i)) }))
+}
+
+export type SiteCoverage = { id: string; within: number; reached: number; meanMinutes: number | null }
+/**
+ * Geographic reach of each rescue origin: one hypothetical mission to it alone, with every aircraft free
+ * at its base. This is what coverage measures, set beside what the finite fleet actually delivers.
+ */
+export function siteCoverage(scenario: Scenario, policy: Policy, trials = 200): SiteCoverage[] {
+  const { seed, threshold, horizon } = scenario.settings
+  const assets = fleet(scenario).filter(asset => asset.role !== 'medevac')
+  const destinations = scenario.locations.filter(item => provides(item, 'reception')).sort(byId)
+  const plan = planner(scenario)
+  return scenario.locations.filter(item => item.kind === 'rescue').sort(byId).map(site => {
+    const routes = new Map<unknown, Map<unknown, Plan | undefined>>()
+    const candidates: Candidate[] = []
+    assets.forEach((asset, assetIndex) => {
+      let byProfile = routes.get(asset.base)
+      if (!byProfile) routes.set(asset.base, byProfile = new Map())
+      if (!byProfile.has(asset.profile)) {
+        byProfile.set(asset.profile, plan(asset.base, site, asset.profile, 1, destinations, { loadMinutes: site.loadMinutes }))
+      }
+      const route = byProfile.get(asset.profile)
+      if (route) candidates.push({ assetIndex, siteIndex: 0, plan: route })
+    })
+    const release = site.releaseMinutes ?? 0
+    let within = 0, reached = 0, total = 0
+    for (let trial = 0; candidates.length && trial < trials; trial++) {
+      const trialSeed = seedFor(seed, 'site-coverage', site.id, trial)
+      const candidate = dispatch(candidates, policy, rng(seedFor(trialSeed, 'dispatch')))!
+      const sample = sortie(scenario, trialSeed, assets[candidate.assetIndex].id, 1)
+      const { activities, evacuationIndex } = candidate.plan as Plan
+      let elapsed = 0
+      for (let step = 0; step <= evacuationIndex; step++) elapsed += sample(activities[step])
+      if (release + elapsed > horizon) continue
+      reached++
+      total += elapsed
+      if (elapsed <= threshold) within++
+    }
+    return { id: site.id, within: within / trials, reached: reached / trials, meanMinutes: reached ? total / reached : null }
+  })
 }

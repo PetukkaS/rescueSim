@@ -185,7 +185,7 @@ export function generateDemo(scenario: Scenario): Scenario {
       ...(limited ? { capacity: { [service]: share(demand, count) }, pads: 2 } : {}),
     }))
   const care = generator.population * medical.medical
-  return { ...scenario, name: 'Seeded synthetic rescue', locations: [
+  return { ...scenario, name: 'Seeded synthetic rescue', hazard: undefined, locations: [
     ...bases,
     ...Array.from({ length: generator.fuel }, (_, i) => object('fuel-' + i, 'Synthetic fuel staging ' + (i + 1), 'fuel', near(.25, .75))),
     ...facility('reception', 'reception site', generator.reception, generator.population * .8),

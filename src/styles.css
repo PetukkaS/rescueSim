@@ -346,3 +346,41 @@ progress { width: 100%; accent-color: var(--accent); }
 @media (prefers-contrast: more) {
   :root { --glass: var(--glass-solid); --line: currentColor; }
 }
+
+/* Hazard layers, guided case, service comparison and fleet study */
+.hazard-image { image-rendering: pixelated; }
+.leaflet-tooltip.arrival { font-size: .68rem; padding: .1rem .35rem; }
+.pin.pending { opacity: .35; }
+fieldset.hazard-toggles { border: 0; padding: 0; margin: 0 0 .6rem; }
+.hazard-toggles legend { font-weight: 700; font-size: .75rem; margin-bottom: .3rem; }
+.swatches { list-style: none; margin: 0 0 .4rem 1.3rem; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .2rem .5rem; font-size: .7rem; }
+.map-legend ul.swatches { border-top: 0; padding: 0; grid-template-columns: 1fr; }
+.swatches li { display: flex; align-items: center; gap: .35rem; }
+.swatches i { width: .8rem; height: .8rem; border-radius: 3px; flex: none; }
+table.inputs input { width: 100%; min-width: 0; font-size: .75rem; text-align: right; }
+.provenance { margin: 0; font-size: .72rem; overflow-wrap: anywhere; }
+.provenance dt { font-weight: 700; margin-top: .4rem; }
+.provenance dd { margin: 0; color: var(--muted); }
+.case-button { display: block; width: 100%; text-align: left; padding: .65rem .75rem; border-color: var(--accent); background: var(--accent-soft); }
+.case-button strong { display: block; font-size: .86rem; }
+.case-button span { display: block; font-weight: 400; font-size: .72rem; color: var(--muted); }
+.guide { border: 1px solid var(--accent); border-radius: var(--radius-small); background: var(--accent-soft); padding: .65rem .75rem; display: grid; gap: .4rem; font-size: .8rem; }
+.guide h3 { margin: 0; }
+.section-tabs .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.study-pane { display: flex; flex-direction: column; gap: .55rem; }
+.study-pane[hidden] { display: none; }
+.study-set { border: 1px solid var(--line); border-radius: var(--radius-small); margin: 0; min-width: 0; }
+.study-set legend { font-size: .74rem; font-weight: 600; }
+.study-set .check { margin: .1rem 0; }
+.stat.headline strong { font-size: 1.9rem; }
+.dumbbells { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
+.dumbbells button { width: 100%; display: grid; grid-template-columns: 7.2rem 1fr 3.1rem; gap: .5rem; align-items: center; text-align: left; font-weight: 400; font-size: .72rem; min-height: 26px; }
+.dumbbells b { text-align: right; font-variant-numeric: tabular-nums; }
+.track { position: relative; display: block; height: 12px; margin: 0 6px; }
+.track::before { content: ''; position: absolute; left: 0; right: 0; top: 5px; border-top: 2px solid var(--grid); }
+.track i { position: absolute; }
+.track .span { top: 4px; height: 4px; background: var(--series-2); opacity: .55; }
+.track .dot { top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; }
+.dot.reach, i.key.reach { background: var(--glass-solid); border: 2px solid var(--series-1); }
+.dot.service, i.key.service { background: var(--series-2); }
+i.key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-left: .4rem; }

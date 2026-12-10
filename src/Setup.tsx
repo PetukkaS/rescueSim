@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { Check, Numeric, Probability, Segmented, Select } from './Fields'
 import { PRESETS, presetDescriptions } from './model/presets'
 import type { PresetId } from './model/presets'
@@ -9,7 +10,7 @@ import { placementLabel } from './StudyMap'
 import type { MapAction, Placement } from './StudyMap'
 import { duration, entityLabel, entityOf, glyph, policyLabel } from './ui'
 
-export type SetupTab = 'scenario' | 'objects' | 'model' | 'run'
+export type SetupTab = 'scenario' | 'hazard' | 'objects' | 'model' | 'run'
 export const roleLabel: Record<Role, string> = { rescue: 'Primary rescue', medevac: 'Medical evacuation', general: 'General purpose' }
 const GRID_PRESETS = [['Preview', 25, 100], ['Standard', 50, 100], ['High', 100, 200], ['Very high', 200, 200]] as const
 
@@ -27,15 +28,18 @@ interface Props {
   onSelect: (id: string) => void
   action: MapAction
   setAction: (action: MapAction) => void
+  hazardPanel: ReactNode
+  onCaseStudy: () => void
 }
 
 export default function Setup(props: Props) {
   const { tab, setTab, scenario } = props
   return <>
     <Segmented label="Configuration section" value={tab} onChange={setTab}
-      options={[['scenario', 'Scenario'], ['objects', 'Objects'], ['model', 'Model'], ['run', 'Run']]} />
+      options={[['scenario', 'Scenario'], ['hazard', 'Hazard'], ['objects', 'Objects'], ['model', 'Model'], ['run', 'Run']]} />
     <div className="panel-body" key={tab}>
       {tab === 'scenario' && <ScenarioTab {...props} />}
+      {tab === 'hazard' && props.hazardPanel}
       {tab === 'objects' && <ObjectsTab {...props} />}
       {tab === 'model' && <ModelTab scenario={scenario} onChange={props.onChange} />}
       {tab === 'run' && <RunTab scenario={scenario} mode={props.mode} onChange={props.onChange} />}
@@ -43,7 +47,7 @@ export default function Setup(props: Props) {
   </>
 }
 
-function ScenarioTab({ scenario, onChange, onPreset, onGenerate, onImport, onExport }: Props) {
+function ScenarioTab({ scenario, onChange, onPreset, onGenerate, onImport, onExport, onCaseStudy }: Props) {
   const { bounds, settings, generator, profiles } = scenario
   const bound = (key: keyof Bounds, value: number) => onChange({ ...scenario, bounds: { ...bounds, [key]: value } })
   const generate = (patch: Partial<Scenario['generator']>) => onChange({ ...scenario, generator: { ...generator, ...patch } })
@@ -51,6 +55,7 @@ function ScenarioTab({ scenario, onChange, onPreset, onGenerate, onImport, onExp
   const setting = (key: 'scenarioSeed' | 'seed', value: number) => onChange({ ...scenario, settings: { ...settings, [key]: value } })
   const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
   return <>
+    <button className="case-button" onClick={onCaseStudy}><strong>Run the Cascadia case study</strong><span>Tsunami hazard, synthetic demand and a finite fleet, guided</span></button>
     <label className="field">Demonstration scenario<select value="" onChange={event => onPreset(event.target.value as PresetId)}>
       <option value="" disabled>Load a demonstration…</option>
       {Object.entries(PRESETS).map(([id, name]) => <option key={id} value={id} title={presetDescriptions[id as PresetId]}>{name}</option>)}

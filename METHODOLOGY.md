@@ -1,4 +1,4 @@
-﻿# Methodology (engine 0.2.1, schema 2)
+﻿# Methodology (engine 0.3.0, schema 2)
 
 RescueSim is an experimental educational model. Aircraft performance, facilities, capacities, durations and medical probabilities are illustrative or historical model inputs. Nothing here is a validated operational, flight or clinical estimate.
 
@@ -20,9 +20,55 @@ Cascadia uses the Appendix A study bounds and Appendix B coordinates for the Coa
 | Reserve, hover fuel, capacity, finite fleet | None | None | Modelled |
 | Horizon | None | None | Applied |
 
+Since 0.3.0 the corrected baseline compares the direct route and every single refuel stop on both legs and takes the least total time, so its results differ from 0.2.x.
+
 Both baselines apply the scenario's weather and delay ranges (defaults equal to the thesis's 0.8–1.2 and 0–10 min), the profile of the first base by identifier, and its refuel time as turnaround. They ignore dispatch policy. A route that cannot be flown counts as "no route"; the printed script has no such case unless there is no refuel base.
 
-**What is verified:** for five fixed random draws the TypeScript port of the script returns the same times as a Python transcription of the Appendix A function. **What is not:** thesis figures are not reproduced. The random generator, grid (the script uses a 1,000 m resolution), interpolation and base combinations of Figure 3.2 differ or are not established.
+For five fixed random draws the TypeScript port of the script returns the same times as a Python transcription of the Appendix A function.
+
+## Thesis benchmark
+
+`npm run benchmark:thesis` compares both baselines with values read from the colour scale of thesis Figure 3.2 (200 samples per panel, a 51 × 43 grid at 1,000 m, 1,000 draws per point). Base sets that fit the panels, using the order of Appendix A: a = Coast Guard Air Station only; b = National Guard, Coast Guard and Tacoma; c = those and McChord; d = those, OHSU and Portland airport.
+
+| Panel | Mean absolute difference, script as printed | Between two seeds of the port | Mean absolute difference, corrected baseline |
+|---|---:|---:|---:|
+| 3.2a | 0.09 min | 0.08 min | 36.1 min |
+| 3.2b | 0.62 min | 0.55 min | 26.0 min |
+| 3.2c | 0.49 min | 0.44 min | 26.2 min |
+| 3.2d | 0.76 min | 0.71 min | 27.3 min |
+
+The printed script is **numerically consistent with the digitized figures within Monte Carlo noise**. This is not a bit-level reproduction: random generator and interpolation differ, the figure values carry reading error, and the base sets were identified from the fit and the figure, not from a recorded configuration. The large difference of the corrected baseline suggests that the published figures reflect the printed script, which usually omits the outbound leg. It is not evidence that either method describes real rescue times.
+
+## Hazard layers
+
+Every source becomes one regular WGS84 grid with a non-negative intensity per cell; 0 means unaffected. GeoJSON polygons are rasterized by cell centre (even-odd rule, so holes stay empty; overlaps keep the larger value; at most 500 cells on the longer side). ASCII grids are used as given. Population is optional. Cell areas are spherical. The bundled layer and its processing are described in [Data provenance](docs/DATA.md). Intensity is used only to weight demand: it does not affect flight, landing or facilities.
+
+## Synthetic rescue demand
+
+All parameters are configurable and **none is empirical**.
+
+| Assumption | Default |
+|---|---|
+| Intensity class limits | 3, 6, 15 (feet for the bundled layer) |
+| Share of residents needing helicopter rescue, per class | 0.5, 1, 2, 3 % |
+| Probability of needing medical care, per class | 0.05, 0.1, 0.2, 0.3 |
+| Weighting | residents (or affected area with a stated total of 500) |
+| Demand clusters | 30 |
+| Appearance | nearest published first-wave arrival plus 0 min access delay |
+
+Each affected cell is weighted by residents (or area) times the share of its class. With population weighting the total is the rounded sum of weights. Cluster centres are seeded weighted draws kept apart where possible; then each person is drawn from the cell weights and assigned to the nearest centre. A cluster's medical probability is the mean of its people's class probabilities, and the engine then draws each person's requirement as below. The scenario seed and layer fix the result. Generated clusters are ordinary rescue origins: they are saved, exported and editable.
+
+## Timed demand and availability
+
+A rescue origin may appear at a given minute, and a facility may open or close at given minutes. Before its release an origin cannot be assigned; a closed facility accepts no new assignments, while flights already assigned to it complete and people already there stay. Dispatch is reconsidered at each change. Service times of an origin are measured from its release. Facility opening and closing can be set in scenario JSON; the interface has no editor for them, and no bundled scenario uses them.
+
+## Reach and service
+
+*Reach* is hypothetical, per origin: independent single missions with every aircraft free. *Service* is what the finite fleet delivered in the operation trials: the share of that origin's people safe within the threshold of their release. Reach is a probability for one mission, service a share of people; the difference shows the effect of competition and capacity, not a measured gap.
+
+## Fleet, base and policy comparison
+
+Each variant scales every aircraft group (at least one stays in a non-empty group), or adds an inactive base, or removes an active one. Demand, facilities and seeds are the same. Weather and delay draws are keyed to aircraft and sortie number, so variants are not perfectly matched, and differences of a few percentage points can be noise.
 
 ## Facilities
 
@@ -105,14 +151,14 @@ The scenario seed drives generation; the simulation seed drives everything else.
 
 Policy comparison uses matched patients and matched settings. Weather and delay are keyed to aircraft and sortie number, so policies that assign work differently can meet different delays.
 
-With no medical demand and no new fields, engine 0.2.x reproduces the recorded 0.1.0 coverage and operation outputs exactly (see `src/model/compat.test.ts`). When a schema 1 file is imported, a refuel flag on an evacuation destination or rescue origin is cleared, because v0.1 ignored it.
+With no medical demand and no new fields, engines 0.2.x and 0.3.0 reproduce the recorded 0.1.0 coverage and operation outputs exactly (see `src/model/compat.test.ts`). When a schema 1 file is imported, a refuel flag on an evacuation destination or rescue origin is cleared, because v0.1 ignored it.
 
 ## Reading the results
 
 **Coverage** is hypothetical: one independent mission per cell center with no competing demand, capacity or queues. Reception coverage uses aircraft with a primary-rescue or general role. Care coverage is a direct flight from the cell to the care level, using any aircraft whose profile may carry medical patients. Probability divides deliveries by all trials, including unroutable and horizon failures. "Within threshold" does the same for deliveries no later than the threshold (and the horizon). Times are conditional on delivery. Pooled summaries weight cells equally.
 
-**Operation** quantiles interpolate linearly at index `(n − 1) × p`. Completion times use successful trials. The completion probability carries a 95 % Wilson interval and the mean completion time a normal-approximation interval; both describe Monte Carlo sampling error only, not model uncertainty. Charts show the mean of trials on a 61-point time grid with a P10–P90 band. Per-person time distributions pool all trials into 240 bins over the horizon, include only people who reached the stage, and are accurate to the bin width. Aircraft utilization is busy time (including holding) divided by run length, grouped by role. Facility peaks and queues are means of per-run values. Playback replays recorded events of the first trial and does not alter results. Very long traces keep at most one snapshot per 1/20,000 of the horizon after the first 5,000.
+**Operation** quantiles interpolate linearly at index `(n − 1) × p`. Completion times use successful trials. The completion probability carries a 95 % Wilson interval and the mean completion time a normal-approximation interval; both describe Monte Carlo sampling error only, not model uncertainty. Charts show the mean of trials on a 61-point time grid with a P10–P90 band. Per-person time distributions pool all trials into 240 bins over the horizon, include only people who reached the stage, and are accurate to the bin width. Aircraft utilization is busy time (including holding) divided by run length, grouped by role. Facility peaks and queues are means of per-run values. Playback replays recorded events of the first trial and does not alter results. Playback records are bounded: after the first 5,000 entries of a stream, one is kept per 1/5,000 of the horizon (times are shared by all streams, and the interface says counters are sampled); at most 60,000 flight and service segments and 20,000 abstract movements are recorded, after which aircraft are not animated. Results and statistics are unaffected.
 
 ## Limitations
 
-No terrain, airspace, forecast, crew duty limits, night or icing constraints, hoist or deck suitability, ground transport network, mortality or deterioration, hazard propagation or changing demand. Facility availability is fixed for a run. Mixed care levels are not loaded together when needs are known before dispatch. Dispatch is greedy. Spherical distances and equal latitude/longitude cells are used; large study areas weight high latitudes more per unit area. Large populations make playback and JSON export memory-hungry, and the run-time and memory estimate is rough. Original thesis figures have not been reproduced.
+No terrain, airspace, forecast, crew duty limits, night or icing constraints, hoist or deck suitability, ground transport network, mortality or deterioration, or hazard propagation. Hazard layers are static; demand appears once. Mixed care levels are not loaded together when needs are known before dispatch. Dispatch is greedy. Spherical distances and equal latitude/longitude cells are used; large study areas weight high latitudes more per unit area. Large populations make playback and JSON export memory-hungry, and the run-time and memory estimate is rough. The thesis comparison is limited to digitized figure values.

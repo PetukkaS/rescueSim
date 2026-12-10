@@ -3,7 +3,7 @@ import { chunkRanges, mergeOperation, operationChunk } from './batch'
 import { cellAt, coverage, coverageModel, emptyGrid, STRIDE } from './coverage'
 import { NEED, sampleDemand } from './demand'
 import { fleet, planner } from './mission'
-import { operationBatch, operationModel, PERSON_STATES, REASONS, SERIES, SERIES_POINTS, TRACE_BUCKETS } from './operation'
+import { MAX_TRACE_SEGMENTS, operationBatch, operationModel, PERSON_STATES, REASONS, SERIES, SERIES_POINTS, TRACE_BUCKETS, TRACE_DENSE } from './operation'
 import type { OperationRun, Reason } from './operation'
 import { traceFrame } from './playback'
 import { generateDemo, preset } from './presets'
@@ -516,14 +516,34 @@ describe('review regressions', () => {
   })
 })
 
-describe('large playback safeguard', () => {
-  it('warns about memory even when the run itself is fast', () => {
+describe('bounded playback trace', () => {
+  it('caps flight records and snapshots for many tiny sorties and still accounts for everyone', () => {
     const scenario = preset('finland')
-    scenario.settings.operationRuns = 1
-    expect(estimate(scenario, 'operation').level).toBe('ok')
-    scenario.locations = scenario.locations.map(item => item.kind === 'rescue' ? { ...item, people: 150_000 } : item)
-    const workload = estimate(scenario, 'operation')
-    expect(workload.seconds).toBeLessThan(15)
-    expect(workload.level).toBe('large')
+    scenario.profiles = [{ id: 'tiny', name: 'One seat', knots: 100, rangeNm: 100, capacity: 1, reserve: 0, prep: 0, pickup: 0, unload: 0, refuel: 1 }]
+    scenario.locations = [
+      here('b', 'base', { aircraft: 25, profile: 'tiny', refuel: true }),
+      here('r', 'rescue', { people: 30_000, profile: 'tiny' }),
+      // A little apart from the origin, so sorties with different weather draws end at different instants.
+      here('d', 'destination', { profile: 'tiny' }, .02),
+    ]
+    Object.assign(scenario.settings, { horizon: 20_000, delayMin: 0, delayMax: 0 })
+    const run = operationModel(scenario)('earliest', 0, true)
+    const trace = run.trace!
+    expect(run.delivered).toBe(30_000)
+    expect(trace.aircraft.reduce((sum, item) => sum + item.segments.length, 0)).toBe(MAX_TRACE_SEGMENTS)
+    expect(trace.truncatedAt).toBeGreaterThan(0)
+    const limit = TRACE_DENSE + TRACE_BUCKETS + 2
+    for (const list of [trace.sites[0].snapshots, trace.deliveries, trace.series, trace.states, trace.facilities[0].snapshots]) {
+      expect(list.length).toBeLessThanOrEqual(limit)
+    }
+    expect(trace.sampled).toBe(true)
+    // Counters shown together come from the same instant, also between sampled entries.
+    for (let time = 0; time <= run.elapsed; time += run.elapsed / 97) {
+      const frame = traceFrame(run, time)
+      expect(frame.delivered).toBe(frame.series![1])
+      expect(frame.sites[0].delivered).toBe(frame.delivered)
+    }
+    expect(traceFrame(run, run.elapsed).delivered).toBe(30_000)
+    expect(estimate(scenario, 'operation').memoryMB).toBeLessThan(200)
   })
 })

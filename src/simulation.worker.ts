@@ -1,5 +1,5 @@
-import { coverageModel, summarizeGrid } from './model/coverage'
-import type { CoverageGrid } from './model/coverage'
+import { coverageModel, siteCoverage, summarizeGrid } from './model/coverage'
+import type { CoverageGrid, SiteCoverage } from './model/coverage'
 import { mergeOperation, operationChunk } from './model/batch'
 import type { OperationChunk, OperationSummary } from './model/batch'
 import { operationModel } from './model/operation'
@@ -13,7 +13,7 @@ export type Request =
 export type CoverageSummary = ReturnType<typeof summarizeGrid>
 export type Result =
   | { mode: 'coverage'; policies: (CoverageGrid & { summary: CoverageSummary })[] }
-  | { mode: 'operation'; policies: OperationSummary[] }
+  | { mode: 'operation'; policies: OperationSummary[]; coverage: SiteCoverage[][] }
 export type Response =
   | { type: 'chunk'; task: Task; coverage?: Float64Array[]; operation?: OperationChunk }
   | { type: 'result'; result: Result }
@@ -43,7 +43,10 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
     } else if (mode === 'coverage') {
       send({ type: 'result', result: { mode, policies: data.grids.map(grid => ({ ...grid, summary: summarizeGrid(grid) })) } })
     } else {
-      send({ type: 'result', result: { mode, policies: data.chunks.map(chunks => mergeOperation(scenario, chunks)) } })
+      // Skipped for very large generated scenarios, where it would dominate the run.
+      const reach = scenario.locations.filter(item => item.kind === 'rescue').length <= 500
+      send({ type: 'result', result: { mode, policies: data.chunks.map(chunks => mergeOperation(scenario, chunks)),
+        coverage: reach ? policies.map(policy => siteCoverage(scenario, policy)) : [] } })
     }
   } catch (error) {
     send({ type: 'error', error: error instanceof Error ? error.message : String(error) })

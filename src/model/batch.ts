@@ -50,10 +50,11 @@ export function operationChunk(scenario: Scenario, policy: Policy, from: number,
       role.available += run.elapsed
       item.missions.forEach((count, type) => { missions[type].count += count; missions[type].minutes += item.missionMinutes[type] })
     })
-    if (!siteSums.length) siteSums = new Array<number>(run.sites.length * 4).fill(0)
+    if (!siteSums.length) siteSums = new Array<number>(run.sites.length * 6).fill(0)
     run.sites.forEach((site, i) => {
-      siteSums[i * 4] += site.waiting; siteSums[i * 4 + 1] += site.reserved
-      siteSums[i * 4 + 2] += site.inTransit; siteSums[i * 4 + 3] += site.delivered
+      siteSums[i * 6] += site.waiting; siteSums[i * 6 + 1] += site.reserved
+      siteSums[i * 6 + 2] += site.inTransit; siteSums[i * 6 + 3] += site.delivered
+      siteSums[i * 6 + 4] += run.service.within[i]; siteSums[i * 6 + 5] += run.service.minutes[i]
     })
     // Per facility: four slot peaks, four closing occupancies, mean queue, peak queue, closing queue.
     if (!facilitySums.length) facilitySums = new Array<number>(run.facilities.length * 11).fill(0)
@@ -140,8 +141,12 @@ export function mergeOperation(scenario: Scenario, parts: OperationChunk[]) {
     /** Mean person-hours spent with an unassigned or queued task, by recorded reason. */
     blocked: REASONS.map((reason: Reason, i) => ({ reason, personHours: blocked[i] / trials / 60 })),
     bands, safeTimes: timing(add(chunk => chunk.safeHist)), careTimes: timing(add(chunk => chunk.careHist)),
-    siteMeans: selected.sites.map((site, i) => ({ ...site, waiting: siteSums[i * 4] / trials, reserved: siteSums[i * 4 + 1] / trials,
-      inTransit: siteSums[i * 4 + 2] / trials, delivered: siteSums[i * 4 + 3] / trials })),
+    siteMeans: selected.sites.map((site, i) => ({ ...site, waiting: siteSums[i * 6] / trials, reserved: siteSums[i * 6 + 1] / trials,
+      inTransit: siteSums[i * 6 + 2] / trials, delivered: siteSums[i * 6 + 3] / trials,
+      /** People received safe within the time threshold of their demand appearing, mean per trial. */
+      within: siteSums[i * 6 + 4] / trials,
+      /** Mean minutes from demand appearing to safety, over delivered people only. */
+      safeMinutes: siteSums[i * 6 + 3] ? siteSums[i * 6 + 5] / siteSums[i * 6 + 3] : null })),
     facilities: selected.facilities.map((facility, f) => {
       const values = facilitySums.slice(f * 11, f * 11 + 11).map(value => value / trials)
       return { id: facility.id, name: facility.name, peak: values.slice(0, 4), occupancy: values.slice(4, 8),

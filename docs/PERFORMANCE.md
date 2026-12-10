@@ -60,6 +60,8 @@ v0.1 browser timings were not recorded, so no browser before/after comparison is
 
 ## Large playback
 
+The table below was measured on v0.2.x, before playback records were bounded; it has not been repeated in a browser. In 0.3.0 at most 60,000 flight and service segments are recorded. Single Node runs of the engine on the same machine, 10 December 2026, one policy, Finland geography, capacity 15: 100,000 people and 300 aircraft recorded 46,683 segments (not truncated) and about 41 MB of result JSON; 500,000 and 1,000 reached the cap at minute 422 and gave about 53 MB, against 218 MB in v0.2.x.
+
 One trial each, Finland geography scaled up, capacity 15, production build, Chrome on the test machine. Measured 3 December 2026, single run each.
 
 | People / aircraft | Run | Browser heap afterwards | JSON export |

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { BarList, Histogram, LineChart } from './Charts'
 import { Segmented } from './Fields'
 import type { OperationSummary } from './model/batch'
@@ -9,14 +10,19 @@ import type { Scenario } from './model/scenario'
 import { roleLabel } from './Setup'
 import { count, format, percent, reasonLabel, stateLabel } from './ui'
 
-type Section = 'summary' | 'charts' | 'resources' | 'run'
+export type Section = 'summary' | 'service' | 'study' | 'charts' | 'resources' | 'run'
 
-export default function OperationResults({ batch, scenario, time }: { batch: OperationSummary; scenario: Scenario; time: number }) {
-  const [section, setSection] = useState<Section>('summary')
+export default function OperationResults({ batch, scenario, time, section, setSection, service, study }: {
+  batch: OperationSummary; scenario: Scenario; time: number; section: Section; setSection: (section: Section) => void
+  service: ReactNode; study: ReactNode
+}) {
   const { horizon } = scenario.settings
   return <>
-    <Segmented label="Result section" value={section} onChange={setSection}
-      options={[['summary', 'Outcome'], ['charts', 'Over time'], ['resources', 'Resources'], ['run', 'Trial 1']]} />
+    <div className="section-tabs"><Segmented label="Result section" value={section} onChange={setSection}
+      options={[['summary', 'Outcome'], ['service', 'Reach vs service'], ['study', 'Fleets'], ['charts', 'Over time'], ['resources', 'Resources'], ['run', 'Trial 1']]} /></div>
+    {section === 'service' && service}
+    {/* Kept mounted so a running comparison survives looking at other sections. */}
+    <div className="study-pane" hidden={section !== 'study'}>{study}</div>
     {section === 'summary' && <Summary batch={batch} scenario={scenario} />}
     {section === 'charts' && <Charts batch={batch} horizon={horizon} time={time} />}
     {section === 'resources' && <Resources batch={batch} />}
@@ -91,11 +97,12 @@ function Resources({ batch }: { batch: OperationSummary }) {
   return <>
     <BarList title="Aircraft utilization by role" unit="share of run time busy" max={1}
       rows={batch.roles.filter(role => role.aircraft).map(role => ({ label: roleLabel[role.role] + ' (' + role.aircraft + ')', value: role.utilization, text: percent(role.utilization) }))} />
-    <h3>Transport missions per run</h3>
-    <div className="table-scroll"><table><thead><tr><th>Type</th><th>Completed</th><th>Mean min</th></tr></thead><tbody>
+    <h3>Transport sorties per run</h3>
+    <div className="table-scroll"><table><thead><tr><th>Type</th><th>Back and refuelled</th><th>Mean min</th></tr></thead><tbody>
       {batch.missions.map(item => <tr key={item.type}><th>{names[item.type]}</th><td>{format(item.perRun)}</td><td>{format(item.meanMinutes)}</td></tr>)}
       <tr><th>Abstract moves (people)</th><td>{format(batch.means.abstractMoved)}</td><td>not flown</td></tr>
     </tbody></table></div>
+    <p className="muted">Counted and timed from dispatch to the end of turnaround; playback counts deliveries instead.</p>
     <p className="muted">{format(batch.means.sorties)} sorties · {format(batch.means.refuels)} refuels · {format(batch.means.padWait)} aircraft-minutes holding for a landing place per run.</p>
     <BarList title="Why tasks waited" unit="person-hours per run" rows={batch.blocked.filter(item => item.personHours > .005).map(item => ({ label: reasonLabel[item.reason], value: item.personHours }))} />
     {batch.blocked.every(item => item.personHours <= .005) && <p className="muted">No recorded waiting.</p>}

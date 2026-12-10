@@ -6,6 +6,7 @@
  * is only counted when the combined legs exceed the sampled range, and that a refuel detour adds
  * twice the distance between the site and its nearest refuel base.
  * 'thesis-corrected' follows the thesis text: both legs are always flown and refuel stops are routed.
+ * It takes the feasible itinerary with the least total time, with at most one stop per leg and no reserve.
  */
 import { km, NM_KM } from './scenario'
 import type { Location, Point, Profile } from './scenario'
@@ -56,29 +57,28 @@ export function thesisScript(point: Point, bases: readonly Location[], profile: 
 
 export function thesisCorrected(point: Point, bases: readonly Location[], profile: Profile, draw: ThesisDraw): ThesisResult {
   const speed = profile.knots * draw.weather
-  let fuel = draw.fuel
-  let minutes = 0
-  /** Direct if the remaining fuel allows it, otherwise the shortest route over one refuel base. */
-  function fly(from: Point, to: Point) {
+  const stop = profile.refuel + draw.delay
+  const start = draw.fuel * profile.rangeNm
+  /** Direct, then one stop at each refuel base, for a leg that starts with `fuel` miles of range. */
+  function legs(from: Point, to: Point, fuel: number) {
+    const options: { minutes: number; left: number }[] = []
     const direct = nm(from, to)
-    if (direct <= fuel * profile.rangeNm) {
-      fuel -= direct / profile.rangeNm
-      minutes += direct / speed * 60
-      return true
-    }
-    let first = 0, second = 0, best = Infinity
+    if (direct <= fuel) options.push({ minutes: direct / speed * 60, left: fuel - direct })
     for (const base of bases) {
       if (!base.refuel) continue
       const a = nm(from, base), b = nm(base, to)
-      if (a <= fuel * profile.rangeNm && b <= profile.rangeNm && a + b < best) { best = a + b; first = a; second = b }
+      if (a <= fuel && b <= profile.rangeNm) options.push({ minutes: (a + b) / speed * 60 + stop, left: profile.rangeNm - b })
     }
-    if (best === Infinity) return false
-    minutes += (first + second) / speed * 60 + profile.refuel + draw.delay
-    fuel = 1 - second / profile.rangeNm
-    return true
+    return options
   }
-  if (!fly(bases[draw.origin], point)) return null
-  const response = minutes
-  if (!fly(point, bases[draw.target])) return null
-  return { response, total: minutes }
+  // The outbound choice must be made with the return in view: refuelling early can be the only way back.
+  let best: ThesisResult = null
+  for (const out of legs(bases[draw.origin], point, start)) {
+    if (best && out.minutes >= best.total) continue
+    for (const back of legs(point, bases[draw.target], out.left)) {
+      const total = out.minutes + back.minutes
+      if (!best || total < best.total) best = { response: out.minutes, total }
+    }
+  }
+  return best
 }

@@ -103,3 +103,13 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+---------------------------------------------------------------------------
+Bundled data (data/cascadia-sw-wa.json), a derived and resampled extract
+---------------------------------------------------------------------------
+Hazard: Washington Geological Survey, 2026, Tsunami hazard--GIS data:
+Washington Geological Survey Digital Data Series 22, version 2.3, July 2026.
+Distributed by the Survey without warranty; use at your own risk. No explicit
+redistribution licence was found. Not an official tsunami map and not for
+evacuation or safety decisions.
+Population: U.S. Census Bureau, 2020 Census blocks (TIGERweb).

@@ -3,6 +3,7 @@
  * to refuse runs that would exhaust a browser tab. Rates were measured on a desktop CPU (see
  * docs/PERFORMANCE.md); slower devices take proportionally longer.
  */
+import { MAX_TRACE_SEGMENTS, TRACE_BUCKETS, TRACE_DENSE } from './operation'
 import { hasFuel, hasMedicalDemand, provides, totalAircraft, totalPeople, unitsOf } from './scenario'
 import type { Mode, Scenario } from './scenario'
 
@@ -48,8 +49,14 @@ export function estimate(scenario: Scenario, mode: Mode, single = false): Worklo
     const routing = positions * pickups * (receiving * (fuel + 1) * .12e-6 + fuel * 100e-9)
     seconds = trials * policies * (people * perPerson + 100e-6) + routing
     // Retained per trial: sampled time series and one summary row.
-    // Each policy also keeps the trace of its first trial: segments per person and snapshots per event.
-    memoryMB = (trials * policies * 3200 + policies * (people * 600 + Math.min(people * 4, 25_000) * 600) + (sites + facilities) * 4000) / 1e6
+    // Each policy also keeps the bounded trace of its first trial: segments grow with sorties, which
+    // grow when aircraft have few seats, and snapshots grow with events, up to their caps.
+    const seats = Math.max(1, Math.min(...scenario.profiles.filter(profile => locations.some(item =>
+      unitsOf(item).some(unit => unit.count && unit.profile === profile.id))).map(profile => profile.capacity), 500))
+    const legs = Math.min(MAX_TRACE_SEGMENTS, people / seats * stages * 7, aircraft * settings.horizon)
+    const snapshots = Math.min(TRACE_DENSE + TRACE_BUCKETS, people / seats * stages * 4)
+    memoryMB = (trials * policies * 3200 + policies * (people * 40 + legs * 500 + snapshots * (900 + sites * 30)) +
+      (sites + facilities) * 4000) / 1e6
     units = (trials * policies).toLocaleString('en-US') + ' operation trials of ' + people.toLocaleString('en-US') + ' people'
     if (people * trials * policies > 500_000_000) reasons.push('More than 500 million person-trials.')
   }

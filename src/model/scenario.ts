@@ -1,4 +1,4 @@
-export const ENGINE = '0.2.1'
+export const ENGINE = '0.3.0'
 export const SCHEMA = 2
 
 /**
@@ -58,7 +58,35 @@ export interface Location extends Point {
   demand?: Partial<Probabilities>
   /** User priority multiplier for tasks starting here. Default 1. */
   priority?: number
+  /** Rescue origins: minute at which the demand appears. Default 0. */
+  releaseMinutes?: number
+  /** Facilities: no new places are assigned before this minute. Default 0. */
+  opensMinutes?: number
+  /** Facilities: no new places are assigned from this minute on. People already there stay. */
+  closesMinutes?: number
 }
+
+/** Illustrative assumptions that turn a hazard layer into synthetic rescue demand. Classes are ordered by intensity. */
+export interface DemandAssumptions {
+  /** Lower intensity bounds of classes 2 to 4, in the layer's unit. */
+  thresholds: number[]
+  /** Share of exposed residents (or relative weight per km² with area weighting) needing helicopter rescue. */
+  rescueShare: number[]
+  /** P(medical care) of a person from each class. */
+  medical: number[]
+  weighting: 'population' | 'area'
+  /** Total demand with area weighting. */
+  areaPeople: number
+  sites: number
+  release: 'start' | 'arrival'
+  /** Minutes after first wave arrival before pickup is possible, with release 'arrival'. */
+  accessDelayMinutes: number
+}
+export const defaultDemand = (): DemandAssumptions => ({
+  thresholds: [3, 6, 15], rescueShare: [.005, .01, .02, .03], medical: [.05, .1, .2, .3],
+  weighting: 'population', areaPeople: 500, sites: 30, release: 'arrival', accessDelayMinutes: 0,
+})
+export type HazardReference = { layer: string; name: string; assumptions: DemandAssumptions }
 
 export interface Profile {
   id: string
@@ -110,6 +138,8 @@ export interface Scenario {
   medical: Medical
   priority: Priority
   generator: Generator
+  /** Present when the rescue origins were generated from a hazard layer. */
+  hazard?: HazardReference
   settings: {
     scenarioSeed: number; seed: number; grid: number; coverageRuns: number; operationRuns: number
     horizon: number; policy: Policy; compare: boolean; speedMin: number; speedMax: number

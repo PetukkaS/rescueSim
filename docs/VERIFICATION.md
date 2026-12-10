@@ -2,6 +2,23 @@
 
 Records of what was checked for each release. They are not a validation of the model for operational or medical use.
 
+## v0.3.0 (10 December 2026)
+
+Local checks on the release branch, Windows, Node 26. Deployment checks are added after publishing.
+
+| Check | Result |
+|---|---|
+| `npm test` (98 tests), `npm run typecheck`, `npm run build` | Pass; the build warns that the main chunk is just over 500 kB |
+| `npm audit` | 0 vulnerabilities |
+| v0.1.0 golden outputs reproduced (`src/model/compat.test.ts`) | Pass |
+| `npm run benchmark:thesis` | Script as printed within Monte Carlo noise of digitized Figure 3.2; see [Methodology](../METHODOLOGY.md#thesis-benchmark) |
+| Production preview under `/rescueSim/`, Chrome, desktop: guided case study, fleet comparison, playback, every preset in both modes, GeoJSON import, three downloads, reload, confirmation before replacing a saved scenario | Pass, no console or page errors |
+| Dark theme and 390 px phone layout (emulated), case study first step | Pass |
+
+One independent fresh-context review (read-only) found no determinism or conservation defect and eleven others (six medium, five low): import work limits, imported-layer identity, stale layer loads, provenance wording, demand after the horizon, labels, overwriting saved work, losing a comparison, stale hazard references and a half-applied import. All were addressed, with tests for the model-level ones. The corrections were not independently re-reviewed.
+
+Not verified: other browsers, real phones and touch input, screen readers, ASCII grid import in the browser, a rebuild of the hazard extract from an empty cache, and large playback in a browser.
+
 ## v0.2.1 (3 December 2026)
 
 Licensing and documentation release. The only source changes are the version string and a licence line in the help dialog.

@@ -49,13 +49,15 @@ export default function Playback({ run, frame, time, onTime }: { run: OperationR
       <button aria-expanded={details} onClick={() => setDetails(!details)}>Details</button>
     </div>
     <dl className="counters">
-      <div><dt>Awaiting rescue</dt><dd>{waiting}</dd></div>
+      <div><dt>Not yet picked up</dt><dd>{waiting}</dd></div>
       <div><dt>Received safe</dt><dd>{frame.delivered}/{run.total}</dd></div>
       <div><dt>Awaiting medical transfer</dt><dd>{pendingMedical}</dd></div>
       <div><dt>In care, lower · higher</dt><dd>{lower} · {higher}</dd></div>
       <div><dt>Flights, rescue · transfer</dt><dd>{primary} · {frame.active.length - primary}</dd></div>
-      <div><dt>Missions flown</dt><dd>{frame.completed.primary + frame.completed.medical + frame.completed.shelter}</dd></div>
+      <div><dt>Missions delivered</dt><dd>{frame.completed.primary + frame.completed.medical + frame.completed.shelter}</dd></div>
     </dl>
+    {(frame.sampled || frame.truncatedAt !== null) && <p className="muted">Long run: counters are sampled in time
+      {frame.truncatedAt !== null && '; after minute ' + Math.floor(frame.truncatedAt) + ' aircraft are not animated and the flight and mission counters stop'}.</p>}
     {details && <div className="playback-details">
       <div className="table-scroll"><table><thead><tr><th>Aircraft</th><th>State</th><th>Task</th><th>Fuel</th><th>Load</th></tr></thead>
         <tbody>{frame.aircraft.slice(0, 80).map(item => <tr key={item.id}><th>{item.id}</th><td>{item.state}</td><td>{'task' in item ? item.task : '—'}</td><td>{percent(item.fuel)}</td><td>{item.load}</td></tr>)}</tbody></table></div>
