@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0: Base placement and fleet optimization
+
+- Planning workspace (`src/model/planning`, `src/plan`): existing, candidate and excluded bases (editable, add on the map), a demand surface derived from the scenario demand model, and a problem file that can be exported and imported.
+- Static objectives: p-median, p-center and maximal covering at 30, 60 and 90 minutes, from preparation time plus great-circle distance with a detour factor at cruise speed.
+- Solvers: exact enumeration (depth-first with incremental nearest-base arrays, with forced bases and a work budget), greedy construction, best-improvement swap search and seeded multi-start. Heuristic results are labelled as having no optimality proof.
+- Fleet allocation by expected coverage (greedy MEXCLP rule with a busy probability), checked against enumeration in tests.
+- Two-stage workflow: stage 1 generates layouts per objective and base count with fleet sizes and deduplicates configurations; a shortlist (empirical Pareto layers, farthest-point thinning, plus the current network) is simulated in stage 2 with the finite-fleet regional engine on identical incident streams (common random numbers).
+- Empirical Pareto sets with selectable axes and clickable points; selected-configuration details; CSV and JSON export; export of any configuration as a regional scenario.
+- Workload estimates with refusal limits, progress and cancel; stage 1 runs in a Web Worker and stage 2 in the existing worker pool.
+- Guided case study: national network design, seven steps.
+- 25 new tests and `bench/planning.test.ts`.
+
+
 ## 0.5.0: Continuous regional operations
 
 - Regional operations workspace (`src/ops`): 24 hour, 7 day, 30 day or custom horizons; demand model editor (rate, hour, weekday and month profiles, categories, surges); fleet, policy and weather editors reused from the mission workspace.

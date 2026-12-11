@@ -220,3 +220,22 @@ Uses the regional engine of v0.3.0 with a demand model instead of a fixed incide
 **Paired differences.** The comparison tab reports the mean over replications of the difference in unmet demand between a column and the first column, with a bootstrap interval over replications.
 
 **Workload.** About 4.6 ms of single-thread time per generated incident was measured on the development machine; the interface multiplies that by replications and runs and divides by the worker count to warn or refuse. It is a rough guide.
+
+
+## Base placement and fleet optimization (v0.6.0)
+
+**Demand.** The scenario demand model (weighted Gaussian centres) is integrated over near-square cells of a chosen size; cells below a thousandth of the peak are dropped and the rest are renormalised to the daily rate. Each cell is a demand point with weight in incidents per day.
+
+**Static travel time** from candidate j to point i is `prep + d_ij * detour / cruise` with great-circle distance d. Wind, weather, terrain, fuel stops and queueing are ignored at this stage.
+
+**Objectives.** With `t_i` the nearest-open-base time, p-median minimises the demand-weighted mean of `t_i`; p-center minimises the largest `t_i` over points carrying at least 0.01% of demand (otherwise one empty cell dominates); maximal covering maximises the demand share with `t_i <= T` for T = 30, 60 or 90 minutes. Covering ties are broken by a negligible mean-time term. The number of bases is fixed per solve and swept over a range.
+
+**Solvers.** Exact: depth-first enumeration of all sets of free bases with incremental nearest-time arrays; refused when the number of combinations times demand points exceeds a budget (3e8). Heuristic: greedy addition, best-improvement single swaps, and seeded multi-start (greedy plus random starts, each improved by swaps). A heuristic layout is a good layout, not a proven optimum; the application labels it so. Existing bases can be forced open.
+
+**Fleet allocation.** With busy probability q, a point reached within T by k aircraft is covered with probability `1 - q^k`. Aircraft are added one at a time where the expected-coverage gain is largest, respecting per-base capacity and at least one aircraft per open base. This is a greedy rule on a MEXCLP-style objective with a single fixed q.
+
+**Two stages.** Stage 1 scores configurations (layout plus fleet counts) statically. The shortlist keeps successive empirical Pareto layers on mean time, busy-adjusted coverage and cost, thinned by farthest-point selection within the last layer that fits, and always includes the current network. Stage 2 replaces bases, fleet and crews in the simulation scenario (one round-the-clock crew per aircraft) and runs the regional engine. Every configuration uses the same scenario seeds, so incident streams are identical (common random numbers).
+
+**Pareto sets** are the non-dominated configurations among those evaluated on the chosen axes. They are not claimed to be the global front.
+
+**Costs** are assumed units. Nothing here assesses whether a site is usable.

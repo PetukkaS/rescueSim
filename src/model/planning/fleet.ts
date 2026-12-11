@@ -7,7 +7,7 @@ import type { Instance } from './instance'
 
 export interface Allocation { counts: number[]; expectedCoverage: number }
 
-function coverageValue(inst: Instance, open: number[], counts: number[], T: number, q: number) {
+export function coverageValue(inst: Instance, open: number[], counts: number[], T: number, q: number) {
   let v = 0
   for (let i = 0; i < inst.n; i++) { let k = 0; for (let a = 0; a < open.length; a++) if (inst.time[open[a] * inst.n + i] <= T) k += counts[a]; v += inst.weights[i] * (1 - Math.pow(q, k)) }
   return v / inst.totalWeight

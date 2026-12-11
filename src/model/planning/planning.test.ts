@@ -48,9 +48,9 @@ describe('objectives by hand', () => {
   it('p-median of opening both', () => expect(lossOf(inst, [0, 1], 'p-median')).toBeCloseTo((10 + 20 + 2 * 15) / 4, 9))
   it('p-center is the worst nearest time', () => expect(lossOf(inst, [0], 'p-center')).toBe(100))
   it('coverage is negative covered share', () => {
-    expect(lossOf(inst, [0], 'mclp-30')).toBeCloseTo(-2 / 4, 9)
-    expect(lossOf(inst, [1], 'mclp-30')).toBeCloseTo(-2 / 4, 9)
-    expect(lossOf(inst, [0, 1], 'mclp-30')).toBeCloseTo(-1, 9)
+    expect(lossOf(inst, [0], 'mclp-30')).toBeCloseTo(-2 / 4, 7)
+    expect(lossOf(inst, [1], 'mclp-30')).toBeCloseTo(-2 / 4, 7)
+    expect(lossOf(inst, [0, 1], 'mclp-30')).toBeCloseTo(-1, 7)
   })
   it('metrics report median, p90 and shares', () => {
     const m = metricsOf(inst, [0, 1])

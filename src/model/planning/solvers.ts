@@ -40,7 +40,9 @@ export function lossFrom(inst: Instance, best: Float64Array, objective: Objectiv
   if (objective === 'p-center') { let mx = 0; const floor = centerFloor(inst); for (let i = 0; i < inst.n; i++) if (inst.weights[i] >= floor && best[i] > mx) mx = best[i]; return mx }
   const T = coverageThreshold(objective); let c = 0
   for (let i = 0; i < inst.n; i++) if (best[i] <= T) c += inst.weights[i]
-  return -c / inst.totalWeight
+  // Ties at equal coverage (common once a threshold is easy to meet) are broken by a negligible mean-time term.
+  let mean = 0; for (let i = 0; i < inst.n; i++) mean += inst.weights[i] * best[i]
+  return -c / inst.totalWeight + 1e-9 * (mean / inst.totalWeight) / 100
 }
 export const lossOf = (inst: Instance, open: number[], objective: ObjectiveId) => lossFrom(inst, nearest(inst, open), objective)
 

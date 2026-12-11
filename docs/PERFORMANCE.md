@@ -89,6 +89,21 @@ Sandbox container, Node 22.23.5, single thread, median of three. Not the machine
 
 Retaining 30 compact digests of 24 h runs grew the heap by about 11 MB. Traces are only recorded for the single replayed run and are capped at 40,000 segments.
 
+## Planning (v0.6.0, `bench/planning.test.ts`)
+
+Same sandbox as the regional table. 295 demand points (25 km cells), 30 candidate bases.
+
+| Case | Time |
+|---|---|
+| Exact p-median, 12 bases with the 10 existing forced | 3 ms |
+| Exact p-median, 5 free bases of 30 (142,506 combinations) | 98 ms |
+| Greedy p-median, 12 bases | 1 ms |
+| Multi-start p-median, 12 bases, 24 starts | 332 ms |
+| Stage 1: 4 objectives, 8 to 14 bases, 12 starts (28 solves) | 4.9 s |
+| Stage 2: one configuration, one 7-day replication | 4.3 s |
+
+The application estimates stage 1 time by scaling one measurement and warns above one minute; the estimate was 3 s for the 4.9 s case above, so it is an order-of-magnitude guide only. Stage 2 uses the regional workload estimate per configuration and refuses above about 20 minutes.
+
 ## Search engine (v0.4.0, `bench/sar.test.ts`)
 
 Same sandbox as the regional table. One search with the target never found, so the run lasts the whole horizon.

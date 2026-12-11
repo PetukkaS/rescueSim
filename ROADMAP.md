@@ -5,7 +5,7 @@
 - v0.3.0 Regional missions: done (see CHANGELOG).
 - v0.4.0 Probabilistic search and rescue: done (see CHANGELOG).
 - v0.5.0 Continuous regional operations: done (see CHANGELOG).
-- v0.6.0 Base placement and fleet optimization.
+- v0.6.0 Base placement and fleet optimization: done (see CHANGELOG).
 
 Known v0.3 gaps: routes are straight great-circle legs that are rejected, not re-routed, when they cross an exclusion zone; aircraft burn, hoist and servicing figures are assumed; no automated browser tests in the repository yet.
 
@@ -51,6 +51,16 @@ Known v0.3 gaps: routes are straight great-circle legs that are rejected, not re
 - Spatially varying drift (a wind and current field) for the planner; it uses one value at the belief centroid.
 - Partition strategies ignore differences in aircraft endurance; capacity-aware partitioning is not implemented.
 - Terrain masking and land cover for land searches.
+
+## Planning follow-ups
+
+- Static travel times ignore wind, weather and refuelling; stage 2 includes them but stage 1 does not, so the shortlist can miss layouts the static score ranks poorly.
+- Costs are single assumed numbers per base and aircraft; there is no budget constraint, multi-period or staged opening.
+- One aircraft type per problem; no mixed-fleet allocation.
+- The fleet allocation is a greedy expected-coverage rule with a fixed busy probability, not a hypercube queueing model.
+- Candidate sites are not assessed for suitability (terrain, airspace, hospital access).
+- Stage 2 compares configurations at point estimates; no ranking-and-selection procedure decides how many replications are needed to separate close configurations.
+- Mixed-integer or Lagrangian methods for larger instances are not implemented; instances beyond the exact budget rely on heuristics.
 
 ## Operations follow-ups
 

@@ -5,7 +5,7 @@
 import { libraryProfile } from '../regional/aircraft'
 import type { FleetAircraft, RegionalScenario, Site } from '../regional/types'
 import { seedFor } from '../scenario'
-import { allocateFleet } from './fleet'
+import { allocateFleet, coverageValue } from './fleet'
 import { buildInstance, demandSurface } from './instance'
 import type { Instance } from './instance'
 import { dominates, paretoLayers } from './pareto'
@@ -13,7 +13,7 @@ import { metricsOf, solve } from './solvers'
 import type { Configuration, DemandPoint, Layout, ObjectiveId, PlanningProblem } from './types'
 import { OBJECTIVES } from './types'
 
-export interface Stage1 { instance: Instance; layouts: Layout[]; configurations: Configuration[]; points: DemandPoint[] }
+export interface Stage1 { instance: Instance; layouts: Layout[]; configurations: Configuration[]; points: DemandPoint[]; baseline: Configuration | null }
 
 export function buildPoints(problem: PlanningProblem): DemandPoint[] {
   const demand = problem.simulation.demand
@@ -28,9 +28,9 @@ export const configurationCost = (problem: PlanningProblem, open: string[], airc
   open.reduce((s, id) => s + (problem.candidates.find(c => c.id === id)?.cost ?? 0), 0) + aircraft * problem.aircraftCost
 
 /** Problem size, for workload limits shown before a run. */
-export function stage1Work(problem: PlanningProblem, instance: Instance, objectives: ObjectiveId[]) {
+export function stage1Work(problem: PlanningProblem, candidates: number, objectives: ObjectiveId[]) {
   const ps = Math.max(0, problem.basesMax - problem.basesMin + 1)
-  return { solves: objectives.length * ps, allocations: objectives.length * ps * problem.fleetSizes.length, candidates: instance.m, demandPoints: instance.n }
+  return { solves: objectives.length * ps, allocations: objectives.length * ps * problem.fleetSizes.length, candidates }
 }
 
 export function runStage1(problem: PlanningProblem, objectives: ObjectiveId[] = OBJECTIVES, opts: { starts?: number; progress?: (done: number, total: number) => void; cancelled?: () => boolean } = {}): Stage1 {
@@ -46,7 +46,7 @@ export function runStage1(problem: PlanningProblem, objectives: ObjectiveId[] = 
   const total = objectives.length * uniquePs.length
   let done = 0
   for (const objective of objectives) for (const p of uniquePs) {
-    if (opts.cancelled?.()) return { instance, layouts, configurations: [...configs.values()], points }
+    if (opts.cancelled?.()) return { instance, layouts, configurations: [...configs.values()], points, baseline: null }
     if (p > instance.m) { done++; continue }
     const layout = solve(instance, p, objective, forced, seedFor(problem.seeds.search, objective, p), opts.starts ?? 24)
     layouts.push(layout)
@@ -66,7 +66,18 @@ export function runStage1(problem: PlanningProblem, objectives: ObjectiveId[] = 
     }
     opts.progress?.(++done, total)
   }
-  return { instance, layouts, configurations: [...configs.values()], points }
+  return { instance, layouts, configurations: [...configs.values()], points, baseline: baselineConfiguration(problem, instance, mid) }
+}
+
+/** The network as simulated today: existing candidates with the aircraft the simulation scenario stations at them. */
+export function baselineConfiguration(problem: PlanningProblem, instance: Instance, T: number): Configuration | null {
+  const counts: Record<string, number> = {}
+  for (const a of problem.simulation.fleet) if (instance.candidates.some(c => c.id === a.base)) counts[a.base] = (counts[a.base] ?? 0) + 1
+  const open = Object.keys(counts).sort()
+  if (!open.length) return null
+  const js = open.map(id => instance.candidates.findIndex(c => c.id === id))
+  const aircraft = open.reduce((s, id) => s + counts[id], 0)
+  return { id: configurationId(open, counts), open, counts, source: ['current network'], metrics: metricsOf(instance, js), expectedCoverage: coverageValue(instance, js, js.map((_, a) => counts[open[a]]), T, problem.busyFraction), cost: configurationCost(problem, open, aircraft), aircraft }
 }
 
 /** Axes of the static Pareto analysis, all minimised. */

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import App from './App'
 import MissionsApp from './regional/MissionsApp'
-import Placeholder from './regional/Placeholder'
+import PlanningApp from './plan/PlanningApp'
 import SearchApp from './sar/SearchApp'
 import OperationsApp from './ops/OperationsApp'
 import ModeNav from './ui/ModeNav'
@@ -37,5 +37,5 @@ export default function Shell() {
   if (workspace === 'disaster') return <MissionsApp workspace={workspace} onWorkspace={setWorkspace} view={view} onView={setView} narrow={narrow} initialId={start.scenario} />
   if (workspace === 'search') return <SearchApp workspace={workspace} onWorkspace={setWorkspace} view={view} onView={setView} narrow={narrow} />
   if (workspace === 'operations') return <OperationsApp workspace={workspace} onWorkspace={setWorkspace} view={view} onView={setView} narrow={narrow} />
-  return <Placeholder workspace={workspace} nav={nav} />
+  return <PlanningApp workspace={workspace} onWorkspace={setWorkspace} view={view} onView={setView} narrow={narrow} />
 }
