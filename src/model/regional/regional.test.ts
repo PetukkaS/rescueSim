@@ -403,3 +403,41 @@ describe('scenario documents', () => {
     expect(AIRCRAFT_LIBRARY.map(t => t.id).sort()).toEqual(['aw101', 'aw139', 'aw189', 'h145', 'h225', 'nh90', 's92'])
   })
 })
+
+describe('continuous operations helpers', () => {
+  it('a permanent loss removes the aircraft from service for the rest of the run and nothing is lost', async () => {
+    const { finland } = await import('./scenarios')
+    const { withLossAt, withHorizon, caseStudyVariants, estimateWorkload } = await import('./operations')
+    const { runReplication } = await import('./montecarlo')
+    const base = withHorizon(finland(), 2880)
+    const id = base.fleet[0].id
+    const lost = withLossAt(base, id, 1440)
+    const r = runReplication(lost, 0, undefined, true)
+    expect(r.conservationError).toBe(0)
+    const trace = r.trace!.aircraft.find(a => a.id === id)!
+    expect(trace.segments.filter(s => s.start >= 1440 && s.phase !== 'standby').length).toBe(0)
+    expect(trace.down.some(d => d.from <= 1440 && d.to >= 2880)).toBe(true)
+    expect(caseStudyVariants(base).length).toBe(4)
+    expect(estimateWorkload(base, 10, 2).seconds).toBeGreaterThan(estimateWorkload(base, 10, 1).seconds)
+    expect(estimateWorkload(withHorizon(base, 30 * 1440), 300).level).toBe('refuse')
+  }, 60_000)
+  it('variants that only change the fleet share the incident stream, so paired comparison is valid', async () => {
+    const { finland } = await import('./scenarios')
+    const { withLossAt, caseStudyVariants } = await import('./operations')
+    const { incidentsFor } = await import('./montecarlo')
+    const base = finland()
+    const a = incidentsFor(base, 3), b = incidentsFor(withLossAt(base, base.fleet[0].id, 100), 3)
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b))
+    const c = incidentsFor(caseStudyVariants(base)[2].apply(base), 3)
+    expect(c.length).toBeGreaterThan(a.length * 1.4)
+  })
+  it('reserve aircraft keep capacity free for urgent incidents', async () => {
+    const { finland } = await import('./scenarios')
+    const { withReserve, withHorizon } = await import('./operations')
+    const { runReplication } = await import('./montecarlo')
+    const s = withHorizon(finland(), 1440)
+    const plain = runReplication(s, 1), reserved = runReplication(withReserve(s, 1, 1), 1)
+    expect(plain.conservationError).toBe(0); expect(reserved.conservationError).toBe(0)
+    expect(reserved.totals.incidents).toBe(plain.totals.incidents)
+  }, 30_000)
+})

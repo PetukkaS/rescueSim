@@ -4,6 +4,7 @@ import App from './App'
 import MissionsApp from './regional/MissionsApp'
 import Placeholder from './regional/Placeholder'
 import SearchApp from './sar/SearchApp'
+import OperationsApp from './ops/OperationsApp'
 import ModeNav from './ui/ModeNav'
 import { useViewport } from './ui/Frame'
 import type { DisasterView, Workspace } from './ui/modes'
@@ -35,5 +36,6 @@ export default function Shell() {
   if (workspace === 'disaster' && view === 'evacuation') return <App forced="operation" nav={nav} />
   if (workspace === 'disaster') return <MissionsApp workspace={workspace} onWorkspace={setWorkspace} view={view} onView={setView} narrow={narrow} initialId={start.scenario} />
   if (workspace === 'search') return <SearchApp workspace={workspace} onWorkspace={setWorkspace} view={view} onView={setView} narrow={narrow} />
+  if (workspace === 'operations') return <OperationsApp workspace={workspace} onWorkspace={setWorkspace} view={view} onView={setView} narrow={narrow} />
   return <Placeholder workspace={workspace} nav={nav} />
 }

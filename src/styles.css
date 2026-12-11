@@ -411,3 +411,6 @@ tr[aria-selected=true] { background: rgba(37, 125, 224, .15); }
 .playback-controls { flex-wrap: wrap; }
 .gantt-pop { position: absolute; left: 0; right: 0; bottom: calc(100% + .4rem); max-height: 42vh; overflow: auto; padding: .4rem; }
 .gantt-pop .chart svg { min-width: 560px; }
+.profile { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: .2rem; margin-top: .3rem; }
+.profile label { display: grid; font-size: .62rem; color: var(--muted); }
+.profile input { width: 100%; padding: .15rem; font-size: .72rem; }

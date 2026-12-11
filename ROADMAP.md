@@ -4,7 +4,7 @@
 
 - v0.3.0 Regional missions: done (see CHANGELOG).
 - v0.4.0 Probabilistic search and rescue: done (see CHANGELOG).
-- v0.5.0 Continuous regional operations.
+- v0.5.0 Continuous regional operations: done (see CHANGELOG).
 - v0.6.0 Base placement and fleet optimization.
 
 Known v0.3 gaps: routes are straight great-circle legs that are rejected, not re-routed, when they cross an exclusion zone; aircraft burn, hoist and servicing figures are assumed; no automated browser tests in the repository yet.
@@ -51,3 +51,10 @@ Known v0.3 gaps: routes are straight great-circle legs that are rejected, not re
 - Spatially varying drift (a wind and current field) for the planner; it uses one value at the belief centroid.
 - Partition strategies ignore differences in aircraft endurance; capacity-aware partitioning is not implemented.
 - Terrain masking and land cover for land searches.
+
+## Operations follow-ups
+
+- Mutual-assistance and reserve policies are simple rules; no optimisation of reserve placement.
+- No calendar of planned maintenance; outages are exponential random windows or fixed loss windows.
+- Demand is a Poisson process with scheduled surges; no clustering, weather-coupled demand or self-correcting behaviour.
+- Replications are all-or-nothing in the comparison matrix; no incremental results while a matrix runs.

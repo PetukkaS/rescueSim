@@ -2,6 +2,12 @@
 
 Records of what was checked for each release. They are not a validation of the model for operational or medical use.
 
+## v0.5.0 continuous operations (11 December 2026)
+
+- Tests: a permanent aircraft loss removes it from service for the rest of the run with person conservation intact; fleet-only variants share the incident stream; demand scaling raises incident counts; reserve aircraft runs conserve persons; workload estimates grow with runs and refuse very large jobs.
+- Development sweep on the Finnish network, 7 days, 10 replications, fleet of 12 (medians of response time, rounded): normal 22.4 min, one aircraft lost 22.9 min, demand +30% 23.8 min, demand ×2 49.4 min, demand ×3 97.9 min. These are single sweeps with no interval reported here; the app reports intervals for any comparison it runs.
+- Not verified: against real regional rescue data. Demand, shifts and service times are assumptions.
+
 ## v0.4.0 probabilistic search (11 December 2026)
 
 - 35 tests in `src/model/sar/sar.test.ts`: lateral range curve integrates to W; no end caps; grid mass conservation and outside bucket; elliptical orientation; variance growth 2 D t under diffusion; Bayes identity (posterior is prior times miss probability, removed mass equals the sum of prior times pod); pattern geometry; fuel and reserve accounting; allocation properties (strips do not overlap, weighted strips hold similar mass); information separation; reproducibility; common random numbers across strategies.

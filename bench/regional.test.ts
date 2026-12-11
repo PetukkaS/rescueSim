@@ -18,6 +18,8 @@ it('regional engine', () => {
   time('finland 24 h, 1 replication at 3x demand (medium)', () => digest(runReplication(withDemandScale(finland, 3), 0)))
   const week = { ...finland, horizonMinutes: 7 * 1440 }
   time('finland 7 days, 1 replication (large)', () => digest(runReplication(week, 0)))
+  time('finland 30 days, 1 replication (about 1,200 incidents)', () => digest(runReplication({ ...finland, horizonMinutes: 30 * 1440 }, 0)))
+  time('finland 7 days, recorded trace for playback', () => runReplication(week, 0, undefined, true))
   const before = process.memoryUsage().heapUsed
   const kept = Array.from({ length: 30 }, (_, r) => digest(runReplication(finland, r)))
   g?.()

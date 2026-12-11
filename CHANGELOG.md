@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0: Continuous regional operations
+
+- Regional operations workspace (`src/ops`): 24 hour, 7 day, 30 day or custom horizons; demand model editor (rate, hour, weekday and month profiles, categories, surges); fleet, policy and weather editors reused from the mission workspace.
+- Dashboard: playback of one recorded replication (fleet state, waiting incidents, coverage, arrivals by hour, response histogram, priority table) and replicated statistics with intervals and censoring disclosure.
+- Scenario comparison: variants (normal fleet, loss of an aircraft, doubled demand, both) crossed with dispatch policies, run on the same replication indices; paired difference in unmet demand with a bootstrap interval.
+- Aircraft loss from a given minute, demand surges, reserve aircraft and workload estimates (`src/model/regional/operations.ts`).
+- Guided case study: the Finnish network under stress.
+- Replications run in a Web Worker pool with progress and cancel; comparisons that would exceed about 20 minutes of estimated compute are refused.
+
+
 ## 0.4.0: Probabilistic search and rescue
 
 - Search and rescue workspace (`src/model/sar`, `src/sar`): unknown target, last known position, Gaussian, elliptical or uniform prior, probability grid in a local equal-spacing projection with an explicit outside-the-region bucket.
