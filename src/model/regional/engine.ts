@@ -33,7 +33,7 @@ export interface IncidentOutcome {
   /** Number of dispatch evaluations that ended in each reason while it waited. */
   blocks: Partial<Record<Reason, number>>
 }
-export interface Segment { phase: Phase; start: number; end: number; from: Point; to: Point; fuelStart: number; fuelEnd: number; incident?: string; people?: number; site?: string; crew?: string }
+export interface Segment { phase: Phase; start: number; end: number; from: Point; to: Point; fuelStart: number; fuelEnd: number; incident?: string; people?: number; site?: string; crew?: string; loads?: { incident: string; count: number }[] }
 export interface AircraftTrace { id: string; type: string; home: string; region: string; startSite: string; segments: Segment[]; down: { from: number; to: number }[] }
 export interface Decision {
   minute: number; incident: string; policy: string; chosen: string | null
@@ -197,7 +197,7 @@ export function simulate(scn: RegionalScenario, options: { record?: boolean; inc
   const waitingCount = () => inc.reduce((n, i) => n + (i.open && i.waiting > 0 ? 1 : 0), 0)
 
   // ---- logging ----
-  function log(a: AC, phase: Phase, start: number, end: number, from: Point, to: Point, f0: number, f1: number, extra: { incident?: string; people?: number; site?: string; crew?: string } = {}) {
+  function log(a: AC, phase: Phase, start: number, end: number, from: Point, to: Point, f0: number, f1: number, extra: { incident?: string; people?: number; site?: string; crew?: string; loads?: { incident: string; count: number }[] } = {}) {
     a.report.phases[phase] = (a.report.phases[phase] ?? 0) + (end - start)
     if (FLIGHT_PHASES.has(phase)) a.report.flightMinutes += end - start
     if (phase === 'landing' || phase === 'pickup') a.report.hoverMinutes += end - start
@@ -290,7 +290,8 @@ export function simulate(scn: RegionalScenario, options: { record?: boolean; inc
     if (step.refuel) { a.report.fuelAddedKg += a.type.fuelKg - fuel; fuel = a.type.fuelKg }
     fuel = Math.max(0, fuel)
     a.report.minFuelKg = Math.min(a.report.minFuelKg, fuel)
-    log(a, step.phase, a.stepStart, t, step.from, step.to, a.fuel, fuel, { incident: step.incident, people: step.people, site: step.site, crew: mission.crew >= 0 ? crews[mission.crew].crew.id : undefined })
+    log(a, step.phase, a.stepStart, t, step.from, step.to, a.fuel, fuel, { incident: step.incident, people: step.people, site: step.site, crew: mission.crew >= 0 ? crews[mission.crew].crew.id : undefined,
+      loads: record && step.phase === 'unloading' ? [...a.cargo].map(([i, count]) => ({ incident: inc[i].inc.id, count })) : undefined })
     a.fuel = fuel
     a.pos = { lat: step.to.lat, lon: step.to.lon }
     if (step.site) {

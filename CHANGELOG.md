@@ -1,6 +1,21 @@
 # Changelog
 
-## 0.3.0 (pre-release)
+## 0.3.0: Regional rescue and aircraft mission modelling
+
+The earlier 0.3.0 pre-release (hazard layers, Cascadia case) is folded into this release. Its entries follow below.
+
+- Regional mission engine (`src/model/regional`): fuel in kilograms through every leg, wind-triangle ground speed, refuel-stop routing, twelve mission phases, multi-person and multi-pickup sorties, partial evacuation, alternate-base refuelling, repositioning, rejection with stated reasons, abort and diversion.
+- Aircraft library: H145, AW139, AW189, H225, S-92, AW101, NH90 with per-field provenance (`public` approximate, `assumed` invented). Editable in the app.
+- Crews separate from aircraft, pads with FIFO queues, facility intake limits and closures, stochastic outages, service-time variation.
+- Environment: wind, visibility, ceiling, temperature, sea state, daylight from solar elevation, simplified icing, weather zones, exclusion zones.
+- Dispatch policies: random, nearest, earliest arrival, earliest completion, priority-weighted, capability-aware, coverage-preserving; reserves; mutual assistance.
+- Statistics: Kaplan-Meier with censoring, cluster-bootstrap intervals, service levels, common random numbers across policies.
+- Four new scenarios (Baltic, Nordic wilderness, Finnish regional network, expanded Cascadia plus a flooded variant). Geography is real, operations are fictional.
+- Four coverage layers: nominal, currently available, fuel-feasible, simulated.
+- UI: mode navigation, Regional missions workspace (scenario gallery, guided Baltic demonstration, fleet/incident/weather/aircraft editors, playback, timeline, rejection explanations, policy comparison, import/export).
+- The classic Coverage and Cascadia Operation workspaces are unchanged and reachable from the same navigation.
+
+## 0.3.0 (hazard pre-release, earlier)
 
 - Hazard layers: bundled Cascadia M9.0 (L1) tsunami extract with 2020 census population, and import of GeoJSON polygons and ASCII grids.
 - Seeded synthetic rescue demand with configurable, illustrative assumptions.

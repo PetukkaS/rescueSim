@@ -1,5 +1,14 @@
 # Roadmap
 
+## Milestones in progress
+
+- v0.3.0 Regional missions: done (see CHANGELOG).
+- v0.4.0 Probabilistic search and rescue.
+- v0.5.0 Continuous regional operations.
+- v0.6.0 Base placement and fleet optimization.
+
+Known v0.3 gaps: routes are straight great-circle legs that are rejected, not re-routed, when they cross an exclusion zone; aircraft burn, hoist and servicing figures are assumed; no automated browser tests in the repository yet.
+
 ## Maintenance first
 
 - Move `actions/configure-pages`, `actions/upload-pages-artifact` and `actions/deploy-pages` to versions that run on a supported Node.js; the workflow warns about Node.js 20.

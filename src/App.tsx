@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import type { ExportRequest } from './exports'
 import CaseGuide from './CaseGuide'
 import FleetStudy from './FleetStudy'
@@ -89,9 +89,9 @@ function useViewport() {
   return width
 }
 
-export default function App() {
+export default function App({ forced, nav }: { forced?: Mode; nav?: ReactNode } = {}) {
   const [scenario, setScenario] = useState(initial)
-  const [mode, setMode] = useState<Mode>('coverage')
+  const [mode, setMode] = useState<Mode>(forced ?? 'coverage')
   const [tab, setTab] = useState<SetupTab>('scenario')
   const [fit, setFit] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
@@ -337,6 +337,7 @@ export default function App() {
     setAction(null)
     setMode(next)
   }
+  useEffect(() => { if (forced && forced !== mode) switchMode(forced) }, [forced]) // eslint-disable-line react-hooks/exhaustive-deps
   function loadPreset(id: PresetId) {
     replace(preset(id))
     if (id === 'cascadia-thesis') setMode('coverage')
@@ -387,7 +388,7 @@ export default function App() {
 
     <header className="top glass">
       <div className="brand"><span className="brand-mark" aria-hidden="true">+</span><div><h1>RescueSim</h1><p title={scenario.name}>{scenario.name || 'Untitled scenario'}</p></div></div>
-      <Segmented label="Analysis workspace" value={mode} onChange={switchMode} options={[['coverage', 'Coverage'], ['operation', 'Operation']]} />
+      {nav ?? <Segmented label="Analysis workspace" value={mode} onChange={switchMode} options={[['coverage', 'Coverage'], ['operation', 'Operation']]} />}
       <div className="top-actions">
         <button aria-pressed={leftOpen} onClick={() => { setLeftOpen(!leftOpen); if (phone) setRightOpen(false) }}>Setup</button>
         <button aria-pressed={rightOpen} onClick={() => { setRightOpen(!rightOpen); if (phone) setLeftOpen(false) }}>Results</button>

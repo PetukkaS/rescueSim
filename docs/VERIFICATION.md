@@ -2,7 +2,14 @@
 
 Records of what was checked for each release. They are not a validation of the model for operational or medical use.
 
-## v0.3.0 (10 December 2026)
+## v0.3.0 regional engine (11 December 2026)
+
+- 152 automated tests pass: great-circle, wrapping, projection and area reference checks (`src/model/geo.test.ts`); 44 regional tests for fuel accounting, feasibility, conservation of persons, resource exclusivity, dispatch policies, aborts, reproducibility, arrival processes, environment, statistics and import/migration.
+- Conservation error was 0 for all four scenarios and the flooded variant in recorded runs.
+- Browser smoke test (Playwright, Chromium) of the Regional missions workspace under the `/rescueSim/` subpath: run, coverage layer, playback, 30 replications, classic coverage workspace still loads; no page errors (basemap tiles blocked in the sandbox).
+- Not verified: aircraft `public` figures against manufacturer data; fuel burn and servicing are assumptions; no external reference implementation exists for the regional model.
+
+## v0.3.0 hazard pre-release (10 December 2026)
 
 Release commit `2d69eac`. Local checks on the release branch, Windows, Node 26; deployment checks after publishing.
 

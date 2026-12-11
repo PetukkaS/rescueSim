@@ -9,7 +9,13 @@
  */
 import { rng } from '../scenario'
 import { quantile } from '../statistics'
-import type { RunResult } from './engine'
+import type { IncidentOutcome, RunResult } from './engine'
+
+/** What the statistics need from a run. A full RunResult satisfies it; batches keep only this to bound memory. */
+export type CompactOutcome = Pick<IncidentOutcome, 'minute' | 'firstArrival' | 'firstAssign' | 'completed' | 'status' | 'region' | 'people' | 'unserved' | 'priority'>
+export type Digest = Omit<RunResult, 'outcomes'> & { outcomes: CompactOutcome[] }
+export const digest = (run: RunResult): Digest => ({ ...run, trace: undefined, outcomes: run.outcomes.map(o => ({ minute: o.minute, firstArrival: o.firstArrival, firstAssign: o.firstAssign, completed: o.completed,
+  status: o.status, region: o.region, people: o.people, unserved: o.unserved, priority: o.priority })) })
 
 export type Obs = { time: number; observed: boolean }
 
@@ -63,7 +69,7 @@ const meanOf = (xs: number[]) => xs.length ? xs.reduce((n, v) => n + v, 0) / xs.
 
 export interface RunSlice { incidents: number; responses: Obs[]; waits: Obs[]; completions: Obs[] }
 /** Observations of one run. Time origin is the appearance of each incident. */
-export function slice(run: RunResult): RunSlice {
+export function slice(run: Digest): RunSlice {
   const responses: Obs[] = [], waits: Obs[] = [], completions: Obs[] = []
   for (const o of run.outcomes) {
     if (o.status === 'pending' || o.status === 'rejected') continue
@@ -107,10 +113,10 @@ export interface Summary {
 
 export const SERVICE_LEVELS = [30, 60, 90]
 
-export function summarize(runs: RunResult[], padsOf: Map<string, number | undefined> = new Map(), levels = SERVICE_LEVELS): Summary {
+export function summarize(runs: Digest[], padsOf: Map<string, number | undefined> = new Map(), levels = SERVICE_LEVELS): Summary {
   const slices = runs.map(slice)
-  const rep = <T>(f: (run: RunResult, s: RunSlice) => T) => runs.map((r, i) => f(r, slices[i]))
-  const mean = (f: (run: RunResult, s: RunSlice) => number): Estimate => {
+  const rep = <T>(f: (run: Digest, s: RunSlice) => T) => runs.map((r, i) => f(r, slices[i]))
+  const mean = (f: (run: Digest, s: RunSlice) => number): Estimate => {
     const values = rep(f)
     return clusterBootstrap(values, sample => meanOf(sample), 777)
   }
@@ -119,7 +125,7 @@ export function summarize(runs: RunResult[], padsOf: Map<string, number | undefi
   const censoredShare = (pick: (r: RunSlice) => Obs[]) => { const all = pooled(slices, pick); return all.length ? all.filter(o => !o.observed).length / all.length : 0 }
   const answered = pooled(slices, s => s.responses).filter(o => o.observed).map(o => o.time).sort((a, b) => a - b)
   const missions = runs.flatMap(r => r.missionMinutes).sort((a, b) => a - b)
-  const people = (r: RunResult) => r.totals.people
+  const people = (r: Digest) => r.totals.people
   const aircraftIds = runs[0]?.aircraft.map(a => ({ id: a.id, type: a.type })) ?? []
   const horizon = runs[0]?.horizon ?? 1
   const seriesLen = runs[0]?.samples.length ?? 0
@@ -161,7 +167,7 @@ export function summarize(runs: RunResult[], padsOf: Map<string, number | undefi
       unavailable: runs.reduce((n, r) => n + r.aircraft[i].unavailableMinutes, 0) / runs.length / horizon, flightHours: runs.reduce((n, r) => n + r.aircraft[i].flightMinutes, 0) / runs.length / 60 })),
     series: Array.from({ length: seriesLen }, (_, k) => {
       const at = runs.map(r => r.samples[k]).filter(Boolean)
-      const avg = (f: (s: RunResult['samples'][number]) => number) => at.reduce((n, s) => n + f(s), 0) / Math.max(1, at.length)
+      const avg = (f: (s: Digest['samples'][number]) => number) => at.reduce((n, s) => n + f(s), 0) / Math.max(1, at.length)
       return { minute: at[0]?.minute ?? 0, waitingIncidents: avg(s => s.waitingIncidents), idle: avg(s => s.idle), busy: avg(s => s.busy), down: avg(s => s.down), covered: avg(s => s.covered) }
     }),
     regional: regions.map(region => {

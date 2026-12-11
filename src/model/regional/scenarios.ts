@@ -121,7 +121,7 @@ export function wilderness(): RegionalScenario {
     schema: 3, kind: 'regional', id: 'wilderness', name: 'Nordic wilderness rescue', fictional: true,
     description: 'Dispersed rescue requests across Finnish Lapland, northern Sweden and Norway with long transits, sparse refuelling and winter weather. ' + FICTIONAL,
     bounds: { south: 64.4, north: 70.6, west: 13.5, east: 29.5 }, sites, aircraftTypes: types, fleet, crews: crewFor(fleet, { 'FI-I1': { start: 0, minutes: 600 }, 'FI-K1': { start: 0, minutes: 720 } }), incidents, environment,
-    horizonMinutes: 720, dispatch: { ...defaultDispatch(), policy: 'earliest-arrival' }, seeds: { scenario: 2027, simulation: 78, policy: 6 }, coverageMinutes: 60, jitter: .1,
+    horizonMinutes: 720, dispatch: { ...defaultDispatch(), policy: 'priority-weighted' }, seeds: { scenario: 2027, simulation: 78, policy: 6 }, coverageMinutes: 60, jitter: .1,
     assumptions: ['Winter day: low sun, so night-hoist limits apply early. Daylight is computed from latitude, date and time.', 'The H145 profile is set not to operate in the simplified icing condition and not to hoist at night.',
       'Storm and cloud zones are synthetic. No terrain model: terrain is represented only by exclusion circles.'],
   }
@@ -171,7 +171,7 @@ export function finland(): RegionalScenario {
     schema: 3, kind: 'regional', id: 'finland', name: 'Finnish regional rescue network', fictional: true,
     description: 'A fictional national helicopter rescue network: ten bases, ten receiving hospitals and population-weighted synthetic demand. ' + FICTIONAL,
     bounds: { south: 59.6, north: 70.2, west: 20.0, east: 31.8 }, sites, aircraftTypes: typesOf('h145', 'aw139'), fleet, crews: crewFor(fleet), incidents: [], demand, environment,
-    horizonMinutes: 1440, dispatch: { ...defaultDispatch(), policy: 'earliest-arrival', maxPickups: 2 }, seeds: { scenario: 2028, simulation: 79, policy: 7 }, coverageMinutes: 30, jitter: .1,
+    horizonMinutes: 1440, dispatch: { ...defaultDispatch(), policy: 'priority-weighted', maxPickups: 2 }, seeds: { scenario: 2028, simulation: 79, policy: 7 }, coverageMinutes: 30, jitter: .1,
     assumptions: ['Base locations, fleets, crews and the demand rate are invented.', 'Spatial weights are rounded approximations of population and are not statistics.', 'One crew per aircraft, round the clock.',
       'The demand model generates incidents anew for every replication; fixed incident lists are used only in the guided cases.'],
   }

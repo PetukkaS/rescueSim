@@ -384,3 +384,30 @@ table.inputs input { width: 100%; min-width: 0; font-size: .75rem; text-align: r
 .dot.reach, i.key.reach { background: var(--glass-solid); border: 2px solid var(--series-1); }
 .dot.service, i.key.service { background: var(--series-2); }
 i.key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-left: .4rem; }
+
+/* Regional modes */
+.top .modes { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+.segmented.sub { margin-left: .2rem; }
+.mode-select { max-width: 11rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: .6rem; }
+.tabs button[aria-selected=true] { background: var(--accent, #257de0); color: #fff; }
+.panel-stack { display: grid; gap: .6rem; }
+.button-row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+.run-bar { position: sticky; bottom: 0; display: grid; gap: .4rem; padding: .6rem 0 .2rem; background: var(--raised, #fff); z-index: 2; border-top: 1px solid var(--line, #d0d7de); margin-top: .8rem; }
+.unit-row { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; padding: .3rem 0; border-bottom: 1px solid var(--line, #d0d7de); }
+.check.inline, .field.inline { display: inline-flex; gap: .3rem; align-items: center; }
+.stats { display: grid; grid-template-columns: 1fr auto; gap: .15rem .8rem; margin: 0; }
+.stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.log { padding-left: 1.1rem; font-size: .8rem; }
+.pin.closed { opacity: .45; filter: grayscale(1); }
+.prov { padding: 0 .3rem; border-radius: 4px; background: #e6eaef; color: #34495e; font-size: .65rem; text-transform: uppercase; }
+.prov.assumed { background: #fde9c8; } .prov.edited { background: #cfe9ff; }
+.demo-guide { position: absolute; z-index: 700; top: 5.8rem; left: 50%; transform: translateX(-50%); width: min(520px, calc(100% - 2rem)); padding: .8rem 1rem; }
+.demo-guide h3 { margin: 0 0 .3rem; }
+.assumption { padding: .5rem .6rem; border-left: 3px solid #e07b00; background: rgba(224, 123, 0, .08); font-size: .8rem; }
+.error-text { color: #b3261e; }
+tr[aria-selected=true] { background: rgba(37, 125, 224, .15); }
+.playback { position: absolute; }
+.playback-controls { flex-wrap: wrap; }
+.gantt-pop { position: absolute; left: 0; right: 0; bottom: calc(100% + .4rem); max-height: 42vh; overflow: auto; padding: .4rem; }
+.gantt-pop .chart svg { min-width: 560px; }

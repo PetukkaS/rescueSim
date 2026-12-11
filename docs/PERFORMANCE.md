@@ -73,3 +73,18 @@ One trial each, Finland geography scaled up, capacity 15, production build, Chro
 | 500,000 / 1,000, both policies | 3.7 s | 275 MB | 436 MB |
 
 Heap is measured after garbage collection and excludes peaks during the run. Multi-stage pathways record more flights per person. The application warns above an estimated 200 MB; the estimate is deliberately higher than these measurements. Lower-memory devices were not tested.
+
+## Regional engine (v0.3.0, `bench/regional.test.ts`)
+
+Sandbox container, Node 22.23.5, single thread, median of three. Not the machine above; do not compare absolute numbers across the two tables.
+
+| Case | Time |
+|---|---|
+| Baltic mission set, recorded trace (12 aircraft, 8 incidents) | 91 ms |
+| Nordic wilderness mission set, recorded trace | 34 ms |
+| Expanded Cascadia mission set, recorded trace (13 aircraft, 1,650 persons) | 72 ms |
+| Finland, 24 h, one replication (about 40 incidents, 12 aircraft) | 188 ms |
+| Finland, 24 h at 3 times demand | 616 ms |
+| Finland, 7 days, one replication | 1,276 ms |
+
+Retaining 30 compact digests of 24 h runs grew the heap by about 11 MB. Traces are only recorded for the single replayed run and are capped at 40,000 segments.

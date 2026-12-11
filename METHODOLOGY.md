@@ -162,3 +162,27 @@ With no medical demand and no new fields, engines 0.2.x and 0.3.0 reproduce the 
 ## Limitations
 
 No terrain, airspace, forecast, crew duty limits, night or icing constraints, hoist or deck suitability, ground transport network, mortality or deterioration, or hazard propagation. Hazard layers are static; demand appears once. Mixed care levels are not loaded together when needs are known before dispatch. Dispatch is greedy. Spherical distances and equal latitude/longitude cells are used; large study areas weight high latitudes more per unit area. Large populations make playback and JSON export memory-hungry, and the run-time and memory estimate is rough. The thesis comparison is limited to digitized figure values.
+
+## Regional missions (v0.3.0)
+
+Implemented in `src/model/regional`. These are fictional exercises on real geography; none of the operational figures are real.
+
+**Geometry.** Haversine distances on a sphere (R = 6371.0088 km), straight great-circle legs, local azimuthal-equidistant projections for cell areas and circle tests, longitude wrapping.
+
+**Fuel.** Fuel mass is carried in kilograms. Each step burns `rate x time` with the rate chosen by phase (cruise, search, hover, ground). A sortie is feasible only if fuel never falls below the reserve, including return or onward refuelling. Routes may add refuel stops; a refuel-site graph is cached per aircraft type, coarse wind and set of closed sites.
+
+**Wind.** Ground speed from the wind triangle. A leg is rejected if the wind cannot be crabbed against.
+
+**Phases.** standby, prep, outbound, approach, landing or hoist pickup, evacuation, unloading, return, refuelling, turnaround, plus queue, abort and diversion states. People are conserved across the buckets waiting, reserved, onboard, delivered, diverted, lost and unserved; the engine reports a conservation error that tests require to be zero.
+
+**Events.** A discrete-event queue orders by time, then fixed event rank, then creation order, so equal-time ties are deterministic.
+
+**Dispatch.** Policies see only incidents that have already appeared. The `random` policy draws from the policy seed stream. Permanent rejection happens only for capability, fuel range, terrain or endurance; weather, closures and unavailability make an incident wait.
+
+**Crews and facilities.** A crew follows its aircraft and has shifts with an extension. Pads serve FIFO. Intake limits cap persons per facility. Outages are exponential windows from the simulation seed.
+
+**Statistics.** Response times are censored at the horizon; quantiles are Kaplan-Meier, intervals a cluster bootstrap over replications. Replications use independent scenario, simulation and policy seed streams derived from the replication index, so policies compare on identical incident realizations.
+
+**Aircraft provenance.** `public` means an approximate figure from public sources that was recalled and not re-verified during development; `assumed` means invented for the simulator. Fuel burn, hoist and servicing times and availability are always assumed.
+
+**Coverage layers.** Nominal (all aircraft at base), available (idle and serviceable now), fuel-feasible (adds fuel, weather, closures, exclusions), simulated (what the recorded run achieved).
