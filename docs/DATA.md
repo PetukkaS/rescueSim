@@ -15,6 +15,10 @@ One hazard dataset is bundled: [`public/data/cascadia-sw-wa.json`](../public/dat
 
 U.S. Census Bureau, 2020 Census blocks with total population (`POP100`), from [TIGERweb](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Tracts_Blocks/MapServer). Works of the U.S. federal government are not subject to copyright in the United States (17 U.S.C. §105). This product is not endorsed or certified by the Census Bureau.
 
+## Regional, search and planning scenarios (v0.3 to v0.6)
+
+These scenarios bundle **no external dataset**. Base, hospital, airport and fuel-stop coordinates, and candidate towns in the planning case, are approximate positions of real places written from general knowledge and not checked against a survey or the operators' publications. Spatial demand weights for Finland are rounded population-like numbers, not statistics. Aircraft marked `public` in the library carry cruise, fuel and capacity figures recalled from memory and **not re-verified**; fuel burn, hoist, servicing and availability figures are assumptions. Every fleet, crew, shift, demand rate, search scenario and cost is invented. None of it describes a real organisation. The thesis-derived HH-60 profile follows the thesis parameters. Basemap tiles come from OpenStreetMap and are not bundled.
+
 ## Terms of use
 
 The Washington Geological Survey data are distributed with disclaimers of warranty and limitation of liability; use is at your own risk. **No explicit open-data or redistribution licence was found** on the pages and metadata reviewed. The extract is redistributed here with attribution for noncommercial research and demonstration. It is third-party material: the RescueSim licence does not cover it. Anyone reusing it should check terms with the Survey (geology@dnr.wa.gov). It will be removed or replaced at the Survey's request.

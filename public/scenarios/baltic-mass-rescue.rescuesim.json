@@ -1,0 +1,1079 @@
+{
+  "app": "rescuesim",
+  "schema": 3,
+  "revision": 2,
+  "kind": "regional",
+  "scenario": {
+    "schema": 3,
+    "kind": "regional",
+    "id": "baltic",
+    "name": "Baltic Sea maritime emergency",
+    "fictional": true,
+    "description": "A fictional passenger vessel emergency in the northern Baltic with offshore demand, three national fleets, hoist evacuations and limited reception capacity. Fictional exercise. Real places, invented operations: not an operational plan.",
+    "bounds": {
+      "south": 57.2,
+      "north": 61.2,
+      "west": 17,
+      "east": 27.8
+    },
+    "sites": [
+      {
+        "id": "fi-malmi",
+        "name": "Helsinki-Malmi",
+        "lat": 60.2546,
+        "lon": 25.0428,
+        "class": "base",
+        "region": "FI",
+        "refuel": true,
+        "base": true,
+        "reception": false,
+        "pads": 2
+      },
+      {
+        "id": "fi-turku",
+        "name": "Turku",
+        "lat": 60.5141,
+        "lon": 22.2628,
+        "class": "base",
+        "region": "FI",
+        "refuel": true,
+        "base": true,
+        "reception": false,
+        "pads": 2
+      },
+      {
+        "id": "fi-mariehamn",
+        "name": "Mariehamn",
+        "lat": 60.1222,
+        "lon": 19.8982,
+        "class": "base",
+        "region": "FI",
+        "refuel": true,
+        "base": true,
+        "reception": false,
+        "pads": 2
+      },
+      {
+        "id": "ee-tallinn",
+        "name": "Tallinn",
+        "lat": 59.4133,
+        "lon": 24.8328,
+        "class": "base",
+        "region": "EE",
+        "refuel": true,
+        "base": true,
+        "reception": false,
+        "pads": 2
+      },
+      {
+        "id": "ee-kuressaare",
+        "name": "Kuressaare",
+        "lat": 58.2299,
+        "lon": 22.5095,
+        "class": "base",
+        "region": "EE",
+        "refuel": true,
+        "base": true,
+        "reception": false,
+        "pads": 2
+      },
+      {
+        "id": "se-arlanda",
+        "name": "Stockholm Arlanda",
+        "lat": 59.6519,
+        "lon": 17.9186,
+        "class": "base",
+        "region": "SE",
+        "refuel": true,
+        "base": true,
+        "reception": false,
+        "pads": 2
+      },
+      {
+        "id": "se-visby",
+        "name": "Visby",
+        "lat": 57.6628,
+        "lon": 18.3462,
+        "class": "base",
+        "region": "SE",
+        "refuel": true,
+        "base": true,
+        "reception": false,
+        "pads": 2
+      },
+      {
+        "id": "fuel-hanko",
+        "name": "Hanko (fuel)",
+        "lat": 59.8486,
+        "lon": 22.95,
+        "class": "fuel",
+        "region": "FI",
+        "refuel": true,
+        "base": false,
+        "reception": false,
+        "pads": 2
+      },
+      {
+        "id": "fuel-uto",
+        "name": "Utö (fuel)",
+        "lat": 59.7794,
+        "lon": 21.3753,
+        "class": "fuel",
+        "region": "FI",
+        "refuel": true,
+        "base": false,
+        "reception": false,
+        "pads": 2
+      },
+      {
+        "id": "h-meilahti",
+        "name": "Helsinki Meilahti hospital",
+        "lat": 60.1905,
+        "lon": 24.9097,
+        "class": "hospital",
+        "region": "FI",
+        "refuel": false,
+        "base": false,
+        "reception": true,
+        "pads": 1,
+        "intakeLimit": 40,
+        "unloadMinutes": 8
+      },
+      {
+        "id": "h-turku",
+        "name": "Turku University Hospital",
+        "lat": 60.4482,
+        "lon": 22.2965,
+        "class": "hospital",
+        "region": "FI",
+        "refuel": false,
+        "base": false,
+        "reception": true,
+        "pads": 1,
+        "intakeLimit": 25,
+        "unloadMinutes": 8
+      },
+      {
+        "id": "h-mariehamn",
+        "name": "Mariehamn hospital",
+        "lat": 60.101,
+        "lon": 19.934,
+        "class": "hospital",
+        "region": "FI",
+        "refuel": false,
+        "base": false,
+        "reception": true,
+        "pads": 1,
+        "intakeLimit": 15,
+        "unloadMinutes": 8
+      },
+      {
+        "id": "h-tallinn",
+        "name": "North Estonia Medical Centre",
+        "lat": 59.4174,
+        "lon": 24.7003,
+        "class": "hospital",
+        "region": "EE",
+        "refuel": false,
+        "base": false,
+        "reception": true,
+        "pads": 1,
+        "intakeLimit": 40,
+        "unloadMinutes": 8
+      },
+      {
+        "id": "h-kuressaare",
+        "name": "Kuressaare hospital",
+        "lat": 58.248,
+        "lon": 22.489,
+        "class": "hospital",
+        "region": "EE",
+        "refuel": false,
+        "base": false,
+        "reception": true,
+        "pads": 1,
+        "intakeLimit": 10,
+        "unloadMinutes": 8
+      },
+      {
+        "id": "h-karolinska",
+        "name": "Karolinska hospital",
+        "lat": 59.3489,
+        "lon": 18.0306,
+        "class": "hospital",
+        "region": "SE",
+        "refuel": false,
+        "base": false,
+        "reception": true,
+        "pads": 1,
+        "intakeLimit": 30,
+        "unloadMinutes": 8
+      },
+      {
+        "id": "h-visby",
+        "name": "Visby hospital",
+        "lat": 57.6318,
+        "lon": 18.3048,
+        "class": "hospital",
+        "region": "SE",
+        "refuel": false,
+        "base": false,
+        "reception": true,
+        "pads": 1,
+        "intakeLimit": 10,
+        "unloadMinutes": 8
+      },
+      {
+        "id": "p-helsinki",
+        "name": "Helsinki South Harbour reception",
+        "lat": 60.1673,
+        "lon": 24.9547,
+        "class": "port",
+        "region": "FI",
+        "refuel": false,
+        "base": false,
+        "reception": true,
+        "pads": 2,
+        "intakeLimit": 50,
+        "unloadMinutes": 5
+      },
+      {
+        "id": "p-tallinn",
+        "name": "Tallinn harbour reception",
+        "lat": 59.4425,
+        "lon": 24.7655,
+        "class": "port",
+        "region": "EE",
+        "refuel": false,
+        "base": false,
+        "reception": true,
+        "pads": 2,
+        "intakeLimit": 50,
+        "unloadMinutes": 5
+      }
+    ],
+    "aircraftTypes": [
+      {
+        "id": "h145",
+        "name": "Airbus H145 (representative)",
+        "manufacturer": "Airbus Helicopters",
+        "cruiseKnots": 130,
+        "searchKnots": 85,
+        "approachKnots": 65,
+        "fuelKg": 580,
+        "burn": {
+          "cruise": 250,
+          "search": 225,
+          "hover": 288,
+          "ground": 75
+        },
+        "reserveKg": 125,
+        "enduranceMinutes": 180,
+        "seats": 8,
+        "stretchers": 2,
+        "hoist": true,
+        "hoistMinutesPerPerson": 4,
+        "landingPickupMinutes": 5,
+        "canLand": true,
+        "prepMinutes": 10,
+        "refuelKgPerMinute": 30,
+        "turnaroundMinutes": 20,
+        "limits": {
+          "maxWindKnots": 45,
+          "minVisibilityKm": 1.5,
+          "minCeilingFt": 300,
+          "icingCapable": false,
+          "nightHoist": false,
+          "maxSeaState": 6
+        },
+        "compatibleClasses": [
+          "hospital",
+          "base",
+          "pad"
+        ],
+        "provenance": {
+          "speed": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Cruise speed only; search and approach speeds are assumed fractions of cruise."
+          },
+          "fuel": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Usable fuel mass varies with configuration and fuel density."
+          },
+          "capacity": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Seats and stretchers depend on the cabin configuration."
+          },
+          "burn": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Cruise flow is a rounded typical value; search, hover and ground flows are assumed ratios."
+          },
+          "hoist": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Hoisting minutes per person depend on sea state, crew and rescue method."
+          },
+          "servicing": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Preparation, refuelling rate, turnaround, reserve and weather limits."
+          },
+          "availability": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Crew availability and aircraft serviceability are scenario inputs."
+          }
+        },
+        "notes": "Light twin. Typical HEMS and light SAR type."
+      },
+      {
+        "id": "aw139",
+        "name": "Leonardo AW139 (representative)",
+        "manufacturer": "Leonardo",
+        "cruiseKnots": 150,
+        "searchKnots": 100,
+        "approachKnots": 75,
+        "fuelKg": 1200,
+        "burn": {
+          "cruise": 480,
+          "search": 432,
+          "hover": 552,
+          "ground": 144
+        },
+        "reserveKg": 240,
+        "enduranceMinutes": 270,
+        "seats": 12,
+        "stretchers": 4,
+        "hoist": true,
+        "hoistMinutesPerPerson": 4,
+        "landingPickupMinutes": 5,
+        "canLand": true,
+        "prepMinutes": 10,
+        "refuelKgPerMinute": 45,
+        "turnaroundMinutes": 20,
+        "limits": {
+          "maxWindKnots": 50,
+          "minVisibilityKm": 1.5,
+          "minCeilingFt": 300,
+          "icingCapable": true,
+          "nightHoist": true,
+          "maxSeaState": 6
+        },
+        "compatibleClasses": [],
+        "provenance": {
+          "speed": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Cruise speed only; search and approach speeds are assumed fractions of cruise."
+          },
+          "fuel": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Usable fuel mass varies with configuration and fuel density."
+          },
+          "capacity": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Seats and stretchers depend on the cabin configuration."
+          },
+          "burn": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Cruise flow is a rounded typical value; search, hover and ground flows are assumed ratios."
+          },
+          "hoist": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Hoisting minutes per person depend on sea state, crew and rescue method."
+          },
+          "servicing": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Preparation, refuelling rate, turnaround, reserve and weather limits."
+          },
+          "availability": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Crew availability and aircraft serviceability are scenario inputs."
+          }
+        },
+        "notes": "Medium twin used for SAR and offshore transport."
+      },
+      {
+        "id": "aw189",
+        "name": "Leonardo AW189 (representative)",
+        "manufacturer": "Leonardo",
+        "cruiseKnots": 145,
+        "searchKnots": 95,
+        "approachKnots": 75,
+        "fuelKg": 2000,
+        "burn": {
+          "cruise": 700,
+          "search": 630,
+          "hover": 805,
+          "ground": 210
+        },
+        "reserveKg": 350,
+        "enduranceMinutes": 330,
+        "seats": 16,
+        "stretchers": 6,
+        "hoist": true,
+        "hoistMinutesPerPerson": 4,
+        "landingPickupMinutes": 5,
+        "canLand": true,
+        "prepMinutes": 10,
+        "refuelKgPerMinute": 55,
+        "turnaroundMinutes": 20,
+        "limits": {
+          "maxWindKnots": 50,
+          "minVisibilityKm": 1.5,
+          "minCeilingFt": 300,
+          "icingCapable": true,
+          "nightHoist": true,
+          "maxSeaState": 6
+        },
+        "compatibleClasses": [],
+        "provenance": {
+          "speed": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Cruise speed only; search and approach speeds are assumed fractions of cruise."
+          },
+          "fuel": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Usable fuel mass varies with configuration and fuel density."
+          },
+          "capacity": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Seats and stretchers depend on the cabin configuration."
+          },
+          "burn": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Cruise flow is a rounded typical value; search, hover and ground flows are assumed ratios."
+          },
+          "hoist": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Hoisting minutes per person depend on sea state, crew and rescue method."
+          },
+          "servicing": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Preparation, refuelling rate, turnaround, reserve and weather limits."
+          },
+          "availability": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Crew availability and aircraft serviceability are scenario inputs."
+          }
+        },
+        "notes": "Super-medium SAR and offshore helicopter."
+      },
+      {
+        "id": "h225",
+        "name": "Airbus H225 (representative)",
+        "manufacturer": "Airbus Helicopters",
+        "cruiseKnots": 140,
+        "searchKnots": 90,
+        "approachKnots": 70,
+        "fuelKg": 2000,
+        "burn": {
+          "cruise": 800,
+          "search": 720,
+          "hover": 920,
+          "ground": 240
+        },
+        "reserveKg": 400,
+        "enduranceMinutes": 330,
+        "seats": 19,
+        "stretchers": 6,
+        "hoist": true,
+        "hoistMinutesPerPerson": 4,
+        "landingPickupMinutes": 5,
+        "canLand": true,
+        "prepMinutes": 10,
+        "refuelKgPerMinute": 55,
+        "turnaroundMinutes": 20,
+        "limits": {
+          "maxWindKnots": 50,
+          "minVisibilityKm": 1.5,
+          "minCeilingFt": 300,
+          "icingCapable": true,
+          "nightHoist": true,
+          "maxSeaState": 6
+        },
+        "compatibleClasses": [],
+        "provenance": {
+          "speed": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Cruise speed only; search and approach speeds are assumed fractions of cruise."
+          },
+          "fuel": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Usable fuel mass varies with configuration and fuel density."
+          },
+          "capacity": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Seats and stretchers depend on the cabin configuration."
+          },
+          "burn": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Cruise flow is a rounded typical value; search, hover and ground flows are assumed ratios."
+          },
+          "hoist": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Hoisting minutes per person depend on sea state, crew and rescue method."
+          },
+          "servicing": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Preparation, refuelling rate, turnaround, reserve and weather limits."
+          },
+          "availability": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Crew availability and aircraft serviceability are scenario inputs."
+          }
+        },
+        "notes": "Heavy twin used for SAR and offshore transport."
+      },
+      {
+        "id": "s92",
+        "name": "Sikorsky S-92 (representative)",
+        "manufacturer": "Sikorsky",
+        "cruiseKnots": 145,
+        "searchKnots": 95,
+        "approachKnots": 75,
+        "fuelKg": 2600,
+        "burn": {
+          "cruise": 850,
+          "search": 765,
+          "hover": 977,
+          "ground": 255
+        },
+        "reserveKg": 425,
+        "enduranceMinutes": 360,
+        "seats": 19,
+        "stretchers": 8,
+        "hoist": true,
+        "hoistMinutesPerPerson": 4,
+        "landingPickupMinutes": 5,
+        "canLand": true,
+        "prepMinutes": 10,
+        "refuelKgPerMinute": 60,
+        "turnaroundMinutes": 20,
+        "limits": {
+          "maxWindKnots": 50,
+          "minVisibilityKm": 1.5,
+          "minCeilingFt": 300,
+          "icingCapable": true,
+          "nightHoist": true,
+          "maxSeaState": 6
+        },
+        "compatibleClasses": [],
+        "provenance": {
+          "speed": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Cruise speed only; search and approach speeds are assumed fractions of cruise."
+          },
+          "fuel": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Usable fuel mass varies with configuration and fuel density."
+          },
+          "capacity": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Seats and stretchers depend on the cabin configuration."
+          },
+          "burn": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Cruise flow is a rounded typical value; search, hover and ground flows are assumed ratios."
+          },
+          "hoist": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Hoisting minutes per person depend on sea state, crew and rescue method."
+          },
+          "servicing": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Preparation, refuelling rate, turnaround, reserve and weather limits."
+          },
+          "availability": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Crew availability and aircraft serviceability are scenario inputs."
+          }
+        },
+        "notes": "Heavy SAR and offshore helicopter."
+      },
+      {
+        "id": "aw101",
+        "name": "Leonardo AW101 (representative)",
+        "manufacturer": "Leonardo",
+        "cruiseKnots": 145,
+        "searchKnots": 95,
+        "approachKnots": 75,
+        "fuelKg": 3100,
+        "burn": {
+          "cruise": 1000,
+          "search": 900,
+          "hover": 1150,
+          "ground": 300
+        },
+        "reserveKg": 500,
+        "enduranceMinutes": 420,
+        "seats": 24,
+        "stretchers": 12,
+        "hoist": true,
+        "hoistMinutesPerPerson": 5,
+        "landingPickupMinutes": 5,
+        "canLand": true,
+        "prepMinutes": 10,
+        "refuelKgPerMinute": 70,
+        "turnaroundMinutes": 20,
+        "limits": {
+          "maxWindKnots": 55,
+          "minVisibilityKm": 1.5,
+          "minCeilingFt": 300,
+          "icingCapable": true,
+          "nightHoist": true,
+          "maxSeaState": 6
+        },
+        "compatibleClasses": [],
+        "provenance": {
+          "speed": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Cruise speed only; search and approach speeds are assumed fractions of cruise."
+          },
+          "fuel": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Usable fuel mass varies with configuration and fuel density."
+          },
+          "capacity": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Seats and stretchers depend on the cabin configuration."
+          },
+          "burn": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Cruise flow is a rounded typical value; search, hover and ground flows are assumed ratios."
+          },
+          "hoist": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Hoisting minutes per person depend on sea state, crew and rescue method."
+          },
+          "servicing": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Preparation, refuelling rate, turnaround, reserve and weather limits."
+          },
+          "availability": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Crew availability and aircraft serviceability are scenario inputs."
+          }
+        },
+        "notes": "Heavy three-engine SAR and utility helicopter."
+      },
+      {
+        "id": "nh90",
+        "name": "NH90 (representative)",
+        "manufacturer": "NHIndustries",
+        "cruiseKnots": 145,
+        "searchKnots": 95,
+        "approachKnots": 75,
+        "fuelKg": 2000,
+        "burn": {
+          "cruise": 750,
+          "search": 675,
+          "hover": 862,
+          "ground": 225
+        },
+        "reserveKg": 375,
+        "enduranceMinutes": 300,
+        "seats": 20,
+        "stretchers": 12,
+        "hoist": true,
+        "hoistMinutesPerPerson": 4,
+        "landingPickupMinutes": 5,
+        "canLand": true,
+        "prepMinutes": 10,
+        "refuelKgPerMinute": 55,
+        "turnaroundMinutes": 20,
+        "limits": {
+          "maxWindKnots": 50,
+          "minVisibilityKm": 1.5,
+          "minCeilingFt": 300,
+          "icingCapable": true,
+          "nightHoist": true,
+          "maxSeaState": 6
+        },
+        "compatibleClasses": [],
+        "provenance": {
+          "speed": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Cruise speed only; search and approach speeds are assumed fractions of cruise."
+          },
+          "fuel": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Usable fuel mass varies with configuration and fuel density."
+          },
+          "capacity": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Seats and stretchers depend on the cabin configuration."
+          },
+          "burn": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Cruise flow is a rounded typical value; search, hover and ground flows are assumed ratios."
+          },
+          "hoist": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Hoisting minutes per person depend on sea state, crew and rescue method."
+          },
+          "servicing": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Preparation, refuelling rate, turnaround, reserve and weather limits."
+          },
+          "availability": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Crew availability and aircraft serviceability are scenario inputs."
+          }
+        },
+        "notes": "Military transport helicopter; naval and tactical variants differ."
+      }
+    ],
+    "fleet": [
+      {
+        "id": "FI-H1",
+        "type": "aw139",
+        "base": "fi-malmi",
+        "region": "FI"
+      },
+      {
+        "id": "FI-H2",
+        "type": "h145",
+        "base": "fi-malmi",
+        "region": "FI"
+      },
+      {
+        "id": "FI-T1",
+        "type": "h145",
+        "base": "fi-turku",
+        "region": "FI"
+      },
+      {
+        "id": "FI-N1",
+        "type": "nh90",
+        "base": "fi-turku",
+        "region": "FI"
+      },
+      {
+        "id": "FI-M1",
+        "type": "aw139",
+        "base": "fi-mariehamn",
+        "region": "FI"
+      },
+      {
+        "id": "EE-T1",
+        "type": "aw139",
+        "base": "ee-tallinn",
+        "region": "EE"
+      },
+      {
+        "id": "EE-T2",
+        "type": "h225",
+        "base": "ee-tallinn",
+        "region": "EE"
+      },
+      {
+        "id": "EE-K1",
+        "type": "h145",
+        "base": "ee-kuressaare",
+        "region": "EE"
+      },
+      {
+        "id": "SE-A1",
+        "type": "aw189",
+        "base": "se-arlanda",
+        "region": "SE"
+      },
+      {
+        "id": "SE-A2",
+        "type": "s92",
+        "base": "se-arlanda",
+        "region": "SE"
+      },
+      {
+        "id": "SE-A3",
+        "type": "aw101",
+        "base": "se-arlanda",
+        "region": "SE"
+      },
+      {
+        "id": "SE-V1",
+        "type": "aw139",
+        "base": "se-visby",
+        "region": "SE"
+      }
+    ],
+    "crews": [
+      {
+        "id": "crew-FI-H1",
+        "site": "fi-malmi",
+        "shiftStart": 0,
+        "shiftMinutes": 1440,
+        "extensionMinutes": 60
+      },
+      {
+        "id": "crew-FI-H2",
+        "site": "fi-malmi",
+        "shiftStart": 0,
+        "shiftMinutes": 1440,
+        "extensionMinutes": 60
+      },
+      {
+        "id": "crew-FI-T1",
+        "site": "fi-turku",
+        "shiftStart": 0,
+        "shiftMinutes": 1440,
+        "extensionMinutes": 60
+      },
+      {
+        "id": "crew-FI-N1",
+        "site": "fi-turku",
+        "shiftStart": 0,
+        "shiftMinutes": 1440,
+        "extensionMinutes": 60
+      },
+      {
+        "id": "crew-FI-M1",
+        "site": "fi-mariehamn",
+        "shiftStart": 0,
+        "shiftMinutes": 1440,
+        "extensionMinutes": 60
+      },
+      {
+        "id": "crew-EE-T1",
+        "site": "ee-tallinn",
+        "shiftStart": 0,
+        "shiftMinutes": 1440,
+        "extensionMinutes": 60
+      },
+      {
+        "id": "crew-EE-T2",
+        "site": "ee-tallinn",
+        "shiftStart": 0,
+        "shiftMinutes": 1440,
+        "extensionMinutes": 60
+      },
+      {
+        "id": "crew-EE-K1",
+        "site": "ee-kuressaare",
+        "shiftStart": 0,
+        "shiftMinutes": 720,
+        "extensionMinutes": 60
+      },
+      {
+        "id": "crew-SE-A1",
+        "site": "se-arlanda",
+        "shiftStart": 0,
+        "shiftMinutes": 1440,
+        "extensionMinutes": 60
+      },
+      {
+        "id": "crew-SE-A2",
+        "site": "se-arlanda",
+        "shiftStart": 0,
+        "shiftMinutes": 1440,
+        "extensionMinutes": 60
+      },
+      {
+        "id": "crew-SE-A3",
+        "site": "se-arlanda",
+        "shiftStart": 0,
+        "shiftMinutes": 1440,
+        "extensionMinutes": 60
+      },
+      {
+        "id": "crew-SE-V1",
+        "site": "se-visby",
+        "shiftStart": 0,
+        "shiftMinutes": 1440,
+        "extensionMinutes": 60
+      }
+    ],
+    "incidents": [
+      {
+        "id": "I-01",
+        "minute": 0,
+        "lat": 59.88,
+        "lon": 23.45,
+        "people": 70,
+        "stretchers": 12,
+        "priority": 2,
+        "landing": false,
+        "category": "vessel-deck",
+        "region": "FI",
+        "name": "MV Fictional Aurora: deck evacuation"
+      },
+      {
+        "id": "I-02",
+        "minute": 8,
+        "lat": 59.86,
+        "lon": 23.4,
+        "people": 36,
+        "stretchers": 4,
+        "priority": 1,
+        "landing": false,
+        "category": "liferaft",
+        "region": "FI",
+        "name": "Liferaft cluster A",
+        "deadlineMinutes": 360
+      },
+      {
+        "id": "I-03",
+        "minute": 8,
+        "lat": 59.83,
+        "lon": 23.55,
+        "people": 28,
+        "stretchers": 2,
+        "priority": 1,
+        "landing": false,
+        "category": "liferaft",
+        "region": "FI",
+        "name": "Liferaft cluster B",
+        "deadlineMinutes": 360
+      },
+      {
+        "id": "I-04",
+        "minute": 20,
+        "lat": 59.89,
+        "lon": 23.4,
+        "people": 14,
+        "stretchers": 6,
+        "priority": 1,
+        "landing": false,
+        "category": "water",
+        "region": "FI",
+        "name": "Persons in the water",
+        "deadlineMinutes": 180
+      },
+      {
+        "id": "I-05",
+        "minute": 45,
+        "lat": 59.65,
+        "lon": 21.6,
+        "people": 4,
+        "stretchers": 0,
+        "priority": 2,
+        "landing": false,
+        "category": "vessel",
+        "region": "FI",
+        "name": "Fishing vessel taking water"
+      },
+      {
+        "id": "I-06",
+        "minute": 70,
+        "lat": 59.92,
+        "lon": 20.9,
+        "people": 2,
+        "stretchers": 1,
+        "priority": 3,
+        "landing": true,
+        "category": "medical",
+        "region": "FI",
+        "name": "Island medical emergency"
+      },
+      {
+        "id": "I-07",
+        "minute": 130,
+        "lat": 60.25,
+        "lon": 20,
+        "people": 1,
+        "stretchers": 1,
+        "priority": 2,
+        "landing": false,
+        "category": "medical",
+        "region": "FI",
+        "name": "Ferry passenger, cardiac"
+      },
+      {
+        "id": "I-08",
+        "minute": 200,
+        "lat": 58.6,
+        "lon": 21.2,
+        "people": 3,
+        "stretchers": 0,
+        "priority": 3,
+        "landing": false,
+        "category": "vessel",
+        "region": "EE",
+        "name": "Yacht crew"
+      }
+    ],
+    "environment": {
+      "epoch": "2026-10-20T05:00:00Z",
+      "base": {
+        "windFromDeg": 300,
+        "windKnots": 24,
+        "visibilityKm": 9,
+        "temperatureC": 8,
+        "ceilingFt": 1800,
+        "seaState": 5,
+        "currentToDeg": 60,
+        "currentKnots": 0.6
+      },
+      "keyframes": [
+        {
+          "minute": 0,
+          "patch": {
+            "windKnots": 24
+          }
+        },
+        {
+          "minute": 240,
+          "patch": {
+            "windKnots": 36
+          }
+        },
+        {
+          "minute": 480,
+          "patch": {
+            "windKnots": 28
+          }
+        }
+      ],
+      "zones": [
+        {
+          "id": "fog",
+          "name": "Coastal fog near Tallinn (illustrative)",
+          "lat": 59.42,
+          "lon": 24.8,
+          "radiusKm": 28,
+          "fromMinute": 60,
+          "toMinute": 200,
+          "patch": {
+            "visibilityKm": 0.8
+          }
+        }
+      ],
+      "exclusions": [
+        {
+          "id": "r1",
+          "name": "Fictional restricted airspace",
+          "lat": 59.95,
+          "lon": 27.4,
+          "radiusKm": 35,
+          "reason": "airspace"
+        }
+      ],
+      "origin": {
+        "lat": 59.5,
+        "lon": 22
+      },
+      "gradients": []
+    },
+    "horizonMinutes": 720,
+    "dispatch": {
+      "policy": "earliest-arrival",
+      "reserveAircraft": 0,
+      "reservePriority": 1,
+      "mutualAssistance": true,
+      "maxPickups": 2,
+      "maxDetourMinutes": 25,
+      "repositioning": false
+    },
+    "seeds": {
+      "scenario": 2026,
+      "simulation": 77,
+      "policy": 5
+    },
+    "coverageMinutes": 60,
+    "jitter": 0.1,
+    "assumptions": [
+      "All incidents, fleets and crews are invented.",
+      "Aircraft figures are approximate public values or assumptions (see the aircraft library).",
+      "Straight-line routes; wind enters through ground speed.",
+      "Fog near Tallinn and rising wind are synthetic conditions.",
+      "Reception limits are illustrative."
+    ]
+  }
+}

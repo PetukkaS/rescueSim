@@ -1,0 +1,1227 @@
+{
+ "app": "rescuesim",
+ "kind": "planning",
+ "schema": 5,
+ "id": "network-design",
+ "name": "National network design",
+ "fictional": true,
+ "description": "Where should a fictional national helicopter rescue network open bases, and how should aircraft be allocated? Ten existing bases, twenty candidate towns, population-weighted synthetic demand.",
+ "candidates": [
+  {
+   "id": "hel",
+   "name": "Helsinki-Malmi",
+   "lat": 60.2546,
+   "lon": 25.0428,
+   "region": "S",
+   "status": "existing",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "tku",
+   "name": "Turku",
+   "lat": 60.5141,
+   "lon": 22.2628,
+   "region": "S",
+   "status": "existing",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "tmp",
+   "name": "Tampere-Pirkkala",
+   "lat": 61.4141,
+   "lon": 23.6044,
+   "region": "W",
+   "status": "existing",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "jyv",
+   "name": "Jyväskylä",
+   "lat": 62.3995,
+   "lon": 25.6784,
+   "region": "C",
+   "status": "existing",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "kuo",
+   "name": "Kuopio",
+   "lat": 63.0071,
+   "lon": 27.7978,
+   "region": "E",
+   "status": "existing",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "vaa",
+   "name": "Vaasa",
+   "lat": 63.0507,
+   "lon": 21.7622,
+   "region": "W",
+   "status": "existing",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "oul",
+   "name": "Oulu",
+   "lat": 64.9301,
+   "lon": 25.3546,
+   "region": "N",
+   "status": "existing",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "rov",
+   "name": "Rovaniemi",
+   "lat": 66.5648,
+   "lon": 25.8304,
+   "region": "N",
+   "status": "existing",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "jns",
+   "name": "Joensuu",
+   "lat": 62.6629,
+   "lon": 29.6076,
+   "region": "E",
+   "status": "existing",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "lpr",
+   "name": "Lappeenranta",
+   "lat": 61.0446,
+   "lon": 28.1444,
+   "region": "S",
+   "status": "existing",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-kemi",
+   "name": "Kemi",
+   "lat": 65.78,
+   "lon": 24.6,
+   "region": "N",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-kajaani",
+   "name": "Kajaani",
+   "lat": 64.29,
+   "lon": 27.69,
+   "region": "N",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-kokkola",
+   "name": "Kokkola",
+   "lat": 63.72,
+   "lon": 23.15,
+   "region": "W",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-pori",
+   "name": "Pori",
+   "lat": 61.46,
+   "lon": 21.8,
+   "region": "W",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-mikkeli",
+   "name": "Mikkeli",
+   "lat": 61.69,
+   "lon": 27.2,
+   "region": "E",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-kittila",
+   "name": "Kittilä",
+   "lat": 67.7,
+   "lon": 24.85,
+   "region": "N",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 14
+  },
+  {
+   "id": "c-ivalo",
+   "name": "Ivalo",
+   "lat": 68.61,
+   "lon": 27.41,
+   "region": "N",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 14
+  },
+  {
+   "id": "c-seinajoki",
+   "name": "Seinäjoki",
+   "lat": 62.69,
+   "lon": 22.84,
+   "region": "W",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-hameenlinna",
+   "name": "Hämeenlinna",
+   "lat": 61,
+   "lon": 24.46,
+   "region": "S",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-savonlinna",
+   "name": "Savonlinna",
+   "lat": 61.86,
+   "lon": 28.94,
+   "region": "E",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-kuusamo",
+   "name": "Kuusamo",
+   "lat": 65.97,
+   "lon": 29.2,
+   "region": "N",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 12
+  },
+  {
+   "id": "c-sodankyla",
+   "name": "Sodankylä",
+   "lat": 67.42,
+   "lon": 26.6,
+   "region": "N",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 12
+  },
+  {
+   "id": "c-kemijarvi",
+   "name": "Kemijärvi",
+   "lat": 66.71,
+   "lon": 27.43,
+   "region": "N",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 12
+  },
+  {
+   "id": "c-rauma",
+   "name": "Rauma",
+   "lat": 61.13,
+   "lon": 21.5,
+   "region": "W",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-porvoo",
+   "name": "Porvoo",
+   "lat": 60.39,
+   "lon": 25.66,
+   "region": "S",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-hanko",
+   "name": "Hanko",
+   "lat": 59.82,
+   "lon": 22.95,
+   "region": "S",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-raahe",
+   "name": "Raahe",
+   "lat": 64.69,
+   "lon": 24.48,
+   "region": "N",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-ylivieska",
+   "name": "Ylivieska",
+   "lat": 64.07,
+   "lon": 24.53,
+   "region": "N",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-varkaus",
+   "name": "Varkaus",
+   "lat": 62.31,
+   "lon": 27.87,
+   "region": "E",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  },
+  {
+   "id": "c-kotka",
+   "name": "Kotka",
+   "lat": 60.47,
+   "lon": 26.95,
+   "region": "S",
+   "status": "candidate",
+   "capacity": 3,
+   "cost": 10
+  }
+ ],
+ "demandCellKm": 25,
+ "aircraftType": "h145",
+ "basesMin": 8,
+ "basesMax": 14,
+ "fleetSizes": [
+  10,
+  12,
+  14
+ ],
+ "thresholds": [
+  30,
+  60,
+  90
+ ],
+ "prepMinutes": 5,
+ "detour": 1.1,
+ "busyFraction": 0.25,
+ "aircraftCost": 25,
+ "keepExisting": false,
+ "perBaseCap": 3,
+ "simulation": {
+  "schema": 3,
+  "kind": "regional",
+  "id": "finland",
+  "name": "Finnish regional rescue network",
+  "fictional": true,
+  "description": "A fictional national helicopter rescue network: ten bases, ten receiving hospitals and population-weighted synthetic demand. Fictional exercise. Real places, invented operations: not an operational plan.",
+  "bounds": {
+   "south": 59.6,
+   "north": 70.2,
+   "west": 20,
+   "east": 31.8
+  },
+  "sites": [
+   {
+    "id": "hel",
+    "name": "Helsinki-Malmi base",
+    "lat": 60.2546,
+    "lon": 25.0428,
+    "class": "base",
+    "region": "S",
+    "refuel": true,
+    "base": true,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "tku",
+    "name": "Turku base",
+    "lat": 60.5141,
+    "lon": 22.2628,
+    "class": "base",
+    "region": "S",
+    "refuel": true,
+    "base": true,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "tmp",
+    "name": "Tampere-Pirkkala base",
+    "lat": 61.4141,
+    "lon": 23.6044,
+    "class": "base",
+    "region": "W",
+    "refuel": true,
+    "base": true,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "jyv",
+    "name": "Jyväskylä base",
+    "lat": 62.3995,
+    "lon": 25.6784,
+    "class": "base",
+    "region": "C",
+    "refuel": true,
+    "base": true,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "kuo",
+    "name": "Kuopio base",
+    "lat": 63.0071,
+    "lon": 27.7978,
+    "class": "base",
+    "region": "E",
+    "refuel": true,
+    "base": true,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "vaa",
+    "name": "Vaasa base",
+    "lat": 63.0507,
+    "lon": 21.7622,
+    "class": "base",
+    "region": "W",
+    "refuel": true,
+    "base": true,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "oul",
+    "name": "Oulu base",
+    "lat": 64.9301,
+    "lon": 25.3546,
+    "class": "base",
+    "region": "N",
+    "refuel": true,
+    "base": true,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "rov",
+    "name": "Rovaniemi base",
+    "lat": 66.5648,
+    "lon": 25.8304,
+    "class": "base",
+    "region": "N",
+    "refuel": true,
+    "base": true,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "jns",
+    "name": "Joensuu base",
+    "lat": 62.6629,
+    "lon": 29.6076,
+    "class": "base",
+    "region": "E",
+    "refuel": true,
+    "base": true,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "lpr",
+    "name": "Lappeenranta base",
+    "lat": 61.0446,
+    "lon": 28.1444,
+    "class": "base",
+    "region": "S",
+    "refuel": true,
+    "base": true,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "f-lahti",
+    "name": "Lahti (fuel)",
+    "lat": 60.98,
+    "lon": 25.65,
+    "class": "fuel",
+    "region": "S",
+    "refuel": true,
+    "base": false,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "f-kajaani",
+    "name": "Kajaani (fuel)",
+    "lat": 64.2855,
+    "lon": 27.6924,
+    "class": "fuel",
+    "region": "N",
+    "refuel": true,
+    "base": false,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "f-kemi",
+    "name": "Kemi-Tornio (fuel)",
+    "lat": 65.7787,
+    "lon": 24.5991,
+    "class": "fuel",
+    "region": "N",
+    "refuel": true,
+    "base": false,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "f-ivalo",
+    "name": "Ivalo (fuel)",
+    "lat": 68.6073,
+    "lon": 27.4053,
+    "class": "fuel",
+    "region": "N",
+    "refuel": true,
+    "base": false,
+    "reception": false,
+    "pads": 2
+   },
+   {
+    "id": "h-hus",
+    "name": "Helsinki Meilahti hospital",
+    "lat": 60.1905,
+    "lon": 24.9097,
+    "class": "hospital",
+    "region": "S",
+    "refuel": false,
+    "base": false,
+    "reception": true,
+    "pads": 2,
+    "unloadMinutes": 8
+   },
+   {
+    "id": "h-tays",
+    "name": "Tampere University Hospital",
+    "lat": 61.5056,
+    "lon": 23.814,
+    "class": "hospital",
+    "region": "W",
+    "refuel": false,
+    "base": false,
+    "reception": true,
+    "pads": 2,
+    "unloadMinutes": 8
+   },
+   {
+    "id": "h-tyks",
+    "name": "Turku University Hospital",
+    "lat": 60.4482,
+    "lon": 22.2965,
+    "class": "hospital",
+    "region": "S",
+    "refuel": false,
+    "base": false,
+    "reception": true,
+    "pads": 2,
+    "unloadMinutes": 8
+   },
+   {
+    "id": "h-oys",
+    "name": "Oulu University Hospital",
+    "lat": 65.005,
+    "lon": 25.52,
+    "class": "hospital",
+    "region": "N",
+    "refuel": false,
+    "base": false,
+    "reception": true,
+    "pads": 2,
+    "unloadMinutes": 8
+   },
+   {
+    "id": "h-kys",
+    "name": "Kuopio University Hospital",
+    "lat": 62.887,
+    "lon": 27.624,
+    "class": "hospital",
+    "region": "E",
+    "refuel": false,
+    "base": false,
+    "reception": true,
+    "pads": 2,
+    "unloadMinutes": 8
+   },
+   {
+    "id": "h-ksshp",
+    "name": "Central Finland hospital",
+    "lat": 62.2326,
+    "lon": 25.7218,
+    "class": "hospital",
+    "region": "C",
+    "refuel": false,
+    "base": false,
+    "reception": true,
+    "pads": 2,
+    "unloadMinutes": 8
+   },
+   {
+    "id": "h-vaasa",
+    "name": "Vaasa central hospital",
+    "lat": 63.1,
+    "lon": 21.608,
+    "class": "hospital",
+    "region": "W",
+    "refuel": false,
+    "base": false,
+    "reception": true,
+    "pads": 2,
+    "unloadMinutes": 8
+   },
+   {
+    "id": "h-rovaniemi",
+    "name": "Rovaniemi central hospital",
+    "lat": 66.496,
+    "lon": 25.7275,
+    "class": "hospital",
+    "region": "N",
+    "refuel": false,
+    "base": false,
+    "reception": true,
+    "pads": 2,
+    "unloadMinutes": 8
+   },
+   {
+    "id": "h-pks",
+    "name": "North Karelia hospital, Joensuu",
+    "lat": 62.6,
+    "lon": 29.75,
+    "class": "hospital",
+    "region": "E",
+    "refuel": false,
+    "base": false,
+    "reception": true,
+    "pads": 2,
+    "unloadMinutes": 8
+   },
+   {
+    "id": "h-eksote",
+    "name": "South Karelia hospital, Lappeenranta",
+    "lat": 61.06,
+    "lon": 28.19,
+    "class": "hospital",
+    "region": "S",
+    "refuel": false,
+    "base": false,
+    "reception": true,
+    "pads": 2,
+    "unloadMinutes": 8
+   }
+  ],
+  "aircraftTypes": [
+   {
+    "id": "h145",
+    "name": "Airbus H145 (representative)",
+    "manufacturer": "Airbus Helicopters",
+    "cruiseKnots": 130,
+    "searchKnots": 85,
+    "approachKnots": 65,
+    "fuelKg": 580,
+    "burn": {
+     "cruise": 250,
+     "search": 225,
+     "hover": 288,
+     "ground": 75
+    },
+    "reserveKg": 125,
+    "enduranceMinutes": 180,
+    "seats": 8,
+    "stretchers": 2,
+    "hoist": true,
+    "hoistMinutesPerPerson": 4,
+    "landingPickupMinutes": 5,
+    "canLand": true,
+    "prepMinutes": 10,
+    "refuelKgPerMinute": 30,
+    "turnaroundMinutes": 20,
+    "limits": {
+     "maxWindKnots": 45,
+     "minVisibilityKm": 1.5,
+     "minCeilingFt": 300,
+     "icingCapable": false,
+     "nightHoist": true,
+     "maxSeaState": 6
+    },
+    "compatibleClasses": [
+     "hospital",
+     "base",
+     "pad"
+    ],
+    "provenance": {
+     "speed": {
+      "kind": "public",
+      "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Cruise speed only; search and approach speeds are assumed fractions of cruise."
+     },
+     "fuel": {
+      "kind": "public",
+      "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Usable fuel mass varies with configuration and fuel density."
+     },
+     "capacity": {
+      "kind": "public",
+      "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Seats and stretchers depend on the cabin configuration."
+     },
+     "burn": {
+      "kind": "assumed",
+      "note": "Assumed for illustration. Cruise flow is a rounded typical value; search, hover and ground flows are assumed ratios."
+     },
+     "hoist": {
+      "kind": "assumed",
+      "note": "Assumed for illustration. Hoisting minutes per person depend on sea state, crew and rescue method."
+     },
+     "servicing": {
+      "kind": "assumed",
+      "note": "Assumed for illustration. Preparation, refuelling rate, turnaround, reserve and weather limits."
+     },
+     "availability": {
+      "kind": "assumed",
+      "note": "Assumed for illustration. Crew availability and aircraft serviceability are scenario inputs."
+     }
+    },
+    "notes": "Light twin. Typical HEMS and light SAR type."
+   },
+   {
+    "id": "aw139",
+    "name": "Leonardo AW139 (representative)",
+    "manufacturer": "Leonardo",
+    "cruiseKnots": 150,
+    "searchKnots": 100,
+    "approachKnots": 75,
+    "fuelKg": 1200,
+    "burn": {
+     "cruise": 480,
+     "search": 432,
+     "hover": 552,
+     "ground": 144
+    },
+    "reserveKg": 240,
+    "enduranceMinutes": 270,
+    "seats": 12,
+    "stretchers": 4,
+    "hoist": true,
+    "hoistMinutesPerPerson": 4,
+    "landingPickupMinutes": 5,
+    "canLand": true,
+    "prepMinutes": 10,
+    "refuelKgPerMinute": 45,
+    "turnaroundMinutes": 20,
+    "limits": {
+     "maxWindKnots": 50,
+     "minVisibilityKm": 1.5,
+     "minCeilingFt": 300,
+     "icingCapable": true,
+     "nightHoist": true,
+     "maxSeaState": 6
+    },
+    "compatibleClasses": [],
+    "provenance": {
+     "speed": {
+      "kind": "public",
+      "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Cruise speed only; search and approach speeds are assumed fractions of cruise."
+     },
+     "fuel": {
+      "kind": "public",
+      "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Usable fuel mass varies with configuration and fuel density."
+     },
+     "capacity": {
+      "kind": "public",
+      "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Seats and stretchers depend on the cabin configuration."
+     },
+     "burn": {
+      "kind": "assumed",
+      "note": "Assumed for illustration. Cruise flow is a rounded typical value; search, hover and ground flows are assumed ratios."
+     },
+     "hoist": {
+      "kind": "assumed",
+      "note": "Assumed for illustration. Hoisting minutes per person depend on sea state, crew and rescue method."
+     },
+     "servicing": {
+      "kind": "assumed",
+      "note": "Assumed for illustration. Preparation, refuelling rate, turnaround, reserve and weather limits."
+     },
+     "availability": {
+      "kind": "assumed",
+      "note": "Assumed for illustration. Crew availability and aircraft serviceability are scenario inputs."
+     }
+    },
+    "notes": "Medium twin used for SAR and offshore transport."
+   }
+  ],
+  "fleet": [
+   {
+    "id": "A-HEL1",
+    "type": "h145",
+    "base": "hel",
+    "region": "S"
+   },
+   {
+    "id": "A-HEL2",
+    "type": "aw139",
+    "base": "hel",
+    "region": "S"
+   },
+   {
+    "id": "A-TKU1",
+    "type": "h145",
+    "base": "tku",
+    "region": "S"
+   },
+   {
+    "id": "A-TMP1",
+    "type": "h145",
+    "base": "tmp",
+    "region": "W"
+   },
+   {
+    "id": "A-JYV1",
+    "type": "h145",
+    "base": "jyv",
+    "region": "C"
+   },
+   {
+    "id": "A-KUO1",
+    "type": "h145",
+    "base": "kuo",
+    "region": "E"
+   },
+   {
+    "id": "A-VAA1",
+    "type": "h145",
+    "base": "vaa",
+    "region": "W"
+   },
+   {
+    "id": "A-OUL1",
+    "type": "aw139",
+    "base": "oul",
+    "region": "N"
+   },
+   {
+    "id": "A-OUL2",
+    "type": "h145",
+    "base": "oul",
+    "region": "N"
+   },
+   {
+    "id": "A-ROV1",
+    "type": "aw139",
+    "base": "rov",
+    "region": "N"
+   },
+   {
+    "id": "A-JNS1",
+    "type": "h145",
+    "base": "jns",
+    "region": "E"
+   },
+   {
+    "id": "A-LPR1",
+    "type": "h145",
+    "base": "lpr",
+    "region": "S"
+   }
+  ],
+  "crews": [
+   {
+    "id": "crew-A-HEL1",
+    "site": "hel",
+    "shiftStart": 0,
+    "shiftMinutes": 1440,
+    "extensionMinutes": 60
+   },
+   {
+    "id": "crew-A-HEL2",
+    "site": "hel",
+    "shiftStart": 0,
+    "shiftMinutes": 1440,
+    "extensionMinutes": 60
+   },
+   {
+    "id": "crew-A-TKU1",
+    "site": "tku",
+    "shiftStart": 0,
+    "shiftMinutes": 1440,
+    "extensionMinutes": 60
+   },
+   {
+    "id": "crew-A-TMP1",
+    "site": "tmp",
+    "shiftStart": 0,
+    "shiftMinutes": 1440,
+    "extensionMinutes": 60
+   },
+   {
+    "id": "crew-A-JYV1",
+    "site": "jyv",
+    "shiftStart": 0,
+    "shiftMinutes": 1440,
+    "extensionMinutes": 60
+   },
+   {
+    "id": "crew-A-KUO1",
+    "site": "kuo",
+    "shiftStart": 0,
+    "shiftMinutes": 1440,
+    "extensionMinutes": 60
+   },
+   {
+    "id": "crew-A-VAA1",
+    "site": "vaa",
+    "shiftStart": 0,
+    "shiftMinutes": 1440,
+    "extensionMinutes": 60
+   },
+   {
+    "id": "crew-A-OUL1",
+    "site": "oul",
+    "shiftStart": 0,
+    "shiftMinutes": 1440,
+    "extensionMinutes": 60
+   },
+   {
+    "id": "crew-A-OUL2",
+    "site": "oul",
+    "shiftStart": 0,
+    "shiftMinutes": 1440,
+    "extensionMinutes": 60
+   },
+   {
+    "id": "crew-A-ROV1",
+    "site": "rov",
+    "shiftStart": 0,
+    "shiftMinutes": 1440,
+    "extensionMinutes": 60
+   },
+   {
+    "id": "crew-A-JNS1",
+    "site": "jns",
+    "shiftStart": 0,
+    "shiftMinutes": 1440,
+    "extensionMinutes": 60
+   },
+   {
+    "id": "crew-A-LPR1",
+    "site": "lpr",
+    "shiftStart": 0,
+    "shiftMinutes": 1440,
+    "extensionMinutes": 60
+   }
+  ],
+  "incidents": [],
+  "demand": {
+   "kind": "poisson",
+   "utcOffsetHours": 2,
+   "perDay": 34,
+   "hourly": [
+    0.35,
+    0.25,
+    0.2,
+    0.2,
+    0.25,
+    0.4,
+    0.7,
+    1,
+    1.3,
+    1.5,
+    1.6,
+    1.6,
+    1.6,
+    1.6,
+    1.6,
+    1.5,
+    1.4,
+    1.3,
+    1.1,
+    0.9,
+    0.7,
+    0.6,
+    0.5,
+    0.4
+   ],
+   "weekday": [
+    1,
+    1,
+    1,
+    1,
+    1.05,
+    1.15,
+    1.1
+   ],
+   "monthly": [
+    0.9,
+    0.9,
+    0.95,
+    1,
+    1,
+    1.05,
+    1.2,
+    1.15,
+    1,
+    0.95,
+    0.9,
+    0.9
+   ],
+   "surges": [],
+   "centres": [
+    {
+     "lat": 60.2,
+     "lon": 24.95,
+     "weight": 1550,
+     "region": "S",
+     "sigmaKm": 22,
+     "offshore": false
+    },
+    {
+     "lat": 61.5,
+     "lon": 23.78,
+     "weight": 420,
+     "region": "W",
+     "sigmaKm": 16,
+     "offshore": false
+    },
+    {
+     "lat": 60.45,
+     "lon": 22.27,
+     "weight": 330,
+     "region": "S",
+     "sigmaKm": 15,
+     "offshore": false
+    },
+    {
+     "lat": 65.01,
+     "lon": 25.47,
+     "weight": 220,
+     "region": "N",
+     "sigmaKm": 18,
+     "offshore": false
+    },
+    {
+     "lat": 62.24,
+     "lon": 25.75,
+     "weight": 145,
+     "region": "C",
+     "sigmaKm": 14,
+     "offshore": false
+    },
+    {
+     "lat": 62.89,
+     "lon": 27.68,
+     "weight": 120,
+     "region": "E",
+     "sigmaKm": 14,
+     "offshore": false
+    },
+    {
+     "lat": 60.98,
+     "lon": 25.66,
+     "weight": 120,
+     "region": "S",
+     "sigmaKm": 13,
+     "offshore": false
+    },
+    {
+     "lat": 63.1,
+     "lon": 21.62,
+     "weight": 80,
+     "region": "W",
+     "sigmaKm": 12,
+     "offshore": false
+    },
+    {
+     "lat": 62.6,
+     "lon": 29.76,
+     "weight": 78,
+     "region": "E",
+     "sigmaKm": 14,
+     "offshore": false
+    },
+    {
+     "lat": 61.06,
+     "lon": 28.19,
+     "weight": 73,
+     "region": "S",
+     "sigmaKm": 13,
+     "offshore": false
+    },
+    {
+     "lat": 66.5,
+     "lon": 25.72,
+     "weight": 65,
+     "region": "N",
+     "sigmaKm": 20,
+     "offshore": false
+    },
+    {
+     "lat": 64.23,
+     "lon": 27.73,
+     "weight": 36,
+     "region": "N",
+     "sigmaKm": 16,
+     "offshore": false
+    },
+    {
+     "lat": 68,
+     "lon": 25.5,
+     "weight": 30,
+     "region": "N",
+     "sigmaKm": 60,
+     "offshore": false
+    },
+    {
+     "lat": 60.1,
+     "lon": 21.9,
+     "weight": 55,
+     "region": "S",
+     "sigmaKm": 25,
+     "offshore": true
+    },
+    {
+     "lat": 63.9,
+     "lon": 22.4,
+     "weight": 45,
+     "region": "W",
+     "sigmaKm": 30,
+     "offshore": true
+    },
+    {
+     "lat": 62,
+     "lon": 28.8,
+     "weight": 90,
+     "region": "E",
+     "sigmaKm": 28,
+     "offshore": false
+    },
+    {
+     "lat": 62.8,
+     "lon": 24.5,
+     "weight": 100,
+     "region": "C",
+     "sigmaKm": 30,
+     "offshore": false
+    }
+   ],
+   "categories": [
+    {
+     "id": "medical",
+     "name": "Medical emergency",
+     "share": 0.5,
+     "meanPeople": 1.1,
+     "maxPeople": 3,
+     "stretcherShare": 0.9,
+     "landing": 0.85,
+     "priority": 1
+    },
+    {
+     "id": "accident",
+     "name": "Road or industrial accident",
+     "share": 0.22,
+     "meanPeople": 2.4,
+     "maxPeople": 8,
+     "stretcherShare": 0.5,
+     "landing": 0.75,
+     "priority": 1
+    },
+    {
+     "id": "wilderness",
+     "name": "Wilderness or lake",
+     "share": 0.18,
+     "meanPeople": 2.2,
+     "maxPeople": 8,
+     "stretcherShare": 0.25,
+     "landing": 0.45,
+     "priority": 2,
+     "deadlineMinutes": 600
+    },
+    {
+     "id": "transfer",
+     "name": "Urgent inter-hospital transfer",
+     "share": 0.1,
+     "meanPeople": 1,
+     "maxPeople": 2,
+     "stretcherShare": 1,
+     "landing": 1,
+     "priority": 3
+    }
+   ]
+  },
+  "environment": {
+   "epoch": "2026-07-06T00:00:00Z",
+   "base": {
+    "windFromDeg": 240,
+    "windKnots": 10,
+    "visibilityKm": 15,
+    "temperatureC": 17,
+    "ceilingFt": 4000,
+    "seaState": 2,
+    "currentToDeg": 0,
+    "currentKnots": 0
+   }
+  },
+  "horizonMinutes": 1440,
+  "dispatch": {
+   "policy": "priority-weighted",
+   "reserveAircraft": 0,
+   "reservePriority": 1,
+   "mutualAssistance": true,
+   "maxPickups": 2,
+   "maxDetourMinutes": 25,
+   "repositioning": false
+  },
+  "seeds": {
+   "scenario": 2028,
+   "simulation": 79,
+   "policy": 7
+  },
+  "coverageMinutes": 30,
+  "jitter": 0.1,
+  "assumptions": [
+   "Base locations, fleets, crews and the demand rate are invented.",
+   "Spatial weights are rounded approximations of population and are not statistics.",
+   "One crew per aircraft, round the clock.",
+   "The demand model generates incidents anew for every replication; fixed incident lists are used only in the guided cases."
+  ]
+ },
+ "simulationHorizonMinutes": 10080,
+ "seeds": {
+  "search": 4242
+ },
+ "assumptions": [
+  "Candidate towns are approximate real places; whether any has a suitable site is not assessed.",
+  "Costs are invented units. A base costs 10 to 14 units, an aircraft 25 units. They are not budgets.",
+  "Static travel time is preparation time plus great-circle distance times a detour factor at the aircraft cruise speed. Wind, weather, hospitals, fuel and queueing are ignored in stage 1.",
+  "Demand is the synthetic Gaussian-mixture model of the Finland scenario, discretised on a coarse grid.",
+  "Stage 2 simulates one round-the-clock crew per aircraft with the finite-fleet regional engine and identical incident streams for every configuration."
+ ]
+}

@@ -1,0 +1,409 @@
+{
+  "app": "rescuesim",
+  "schema": 4,
+  "revision": 1,
+  "kind": "sar",
+  "scenario": {
+    "app": "rescuesim",
+    "kind": "sar",
+    "schema": 4,
+    "fictional": true,
+    "elapsedMinutes": 150,
+    "region": {
+      "halfKm": 70,
+      "side": 70
+    },
+    "horizonMinutes": 480,
+    "sliceMinutes": 10,
+    "strategy": "weighted-sectors",
+    "replan": true,
+    "seeds": {
+      "scenario": 7201,
+      "simulation": 7202,
+      "detection": 7203
+    },
+    "assumptions": [
+      "The vessel is treated as a single drifting object with leeway; engine power and crew action are not modelled.",
+      "Visibility decreases at minutes 150 and 300 (synthetic).",
+      "Sweep widths and the visibility, light, altitude and sea-state factors are assumptions, not published search-theory tables.",
+      "Detection chances on separate passes are treated as independent.",
+      "The planner sees the belief grid only; the hidden target position is used for evaluation."
+    ],
+    "id": "sar-vessel",
+    "name": "Missing vessel, northern Baltic (case study)",
+    "description": "A fishing vessel lost contact two and a half hours ago. It may be adrift, drifting downwind and with the current, with significant uncertainty. Four helicopters from three countries; the light fails during the search. Fictional exercise. Real places, invented incident, sweep widths and fleet. Not for operational use.",
+    "lkp": {
+      "lat": 59.95,
+      "lon": 20.35
+    },
+    "prior": {
+      "kind": "elliptical",
+      "sigmaKm": 12,
+      "minorSigmaKm": 6,
+      "rotationDeg": 75
+    },
+    "motion": {
+      "kind": "combined",
+      "windFactor": 0.035,
+      "windAngleDeg": 0,
+      "currentFactor": 1,
+      "velocityKnots": 0,
+      "headingDeg": 0,
+      "diffusionKm2PerHour": 0.6
+    },
+    "environment": {
+      "epoch": "2026-09-20T13:00:00Z",
+      "base": {
+        "windFromDeg": 280,
+        "windKnots": 16,
+        "visibilityKm": 9,
+        "temperatureC": 10,
+        "ceilingFt": 2500,
+        "seaState": 4,
+        "currentToDeg": 80,
+        "currentKnots": 0.5
+      },
+      "keyframes": [
+        {
+          "minute": 150,
+          "patch": {
+            "visibilityKm": 6
+          }
+        },
+        {
+          "minute": 300,
+          "patch": {
+            "visibilityKm": 4
+          }
+        }
+      ]
+    },
+    "sensor": {
+      "kind": "visual",
+      "name": "Visual search by crew",
+      "sweepWidthKm": 1.4,
+      "p0": 0.85,
+      "referenceVisibilityKm": 10,
+      "nightFactor": 0.3,
+      "referenceAltitudeFt": 500,
+      "altitudeExponent": 0.4,
+      "seaStatePenalty": 0.06
+    },
+    "aircraftTypes": [
+      {
+        "id": "h145",
+        "name": "Airbus H145 (representative)",
+        "manufacturer": "Airbus Helicopters",
+        "cruiseKnots": 130,
+        "searchKnots": 85,
+        "approachKnots": 65,
+        "fuelKg": 580,
+        "burn": {
+          "cruise": 250,
+          "search": 225,
+          "hover": 288,
+          "ground": 75
+        },
+        "reserveKg": 125,
+        "enduranceMinutes": 180,
+        "seats": 8,
+        "stretchers": 2,
+        "hoist": true,
+        "hoistMinutesPerPerson": 4,
+        "landingPickupMinutes": 5,
+        "canLand": true,
+        "prepMinutes": 10,
+        "refuelKgPerMinute": 30,
+        "turnaroundMinutes": 20,
+        "limits": {
+          "maxWindKnots": 45,
+          "minVisibilityKm": 1.5,
+          "minCeilingFt": 300,
+          "icingCapable": false,
+          "nightHoist": true,
+          "maxSeaState": 6
+        },
+        "compatibleClasses": [
+          "hospital",
+          "base",
+          "pad"
+        ],
+        "provenance": {
+          "speed": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Cruise speed only; search and approach speeds are assumed fractions of cruise."
+          },
+          "fuel": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Usable fuel mass varies with configuration and fuel density."
+          },
+          "capacity": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Seats and stretchers depend on the cabin configuration."
+          },
+          "burn": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Cruise flow is a rounded typical value; search, hover and ground flows are assumed ratios."
+          },
+          "hoist": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Hoisting minutes per person depend on sea state, crew and rescue method."
+          },
+          "servicing": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Preparation, refuelling rate, turnaround, reserve and weather limits."
+          },
+          "availability": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Crew availability and aircraft serviceability are scenario inputs."
+          }
+        },
+        "notes": "Light twin. Typical HEMS and light SAR type."
+      },
+      {
+        "id": "aw139",
+        "name": "Leonardo AW139 (representative)",
+        "manufacturer": "Leonardo",
+        "cruiseKnots": 150,
+        "searchKnots": 100,
+        "approachKnots": 75,
+        "fuelKg": 1200,
+        "burn": {
+          "cruise": 480,
+          "search": 432,
+          "hover": 552,
+          "ground": 144
+        },
+        "reserveKg": 240,
+        "enduranceMinutes": 270,
+        "seats": 12,
+        "stretchers": 4,
+        "hoist": true,
+        "hoistMinutesPerPerson": 4,
+        "landingPickupMinutes": 5,
+        "canLand": true,
+        "prepMinutes": 10,
+        "refuelKgPerMinute": 45,
+        "turnaroundMinutes": 20,
+        "limits": {
+          "maxWindKnots": 50,
+          "minVisibilityKm": 1.5,
+          "minCeilingFt": 300,
+          "icingCapable": true,
+          "nightHoist": true,
+          "maxSeaState": 6
+        },
+        "compatibleClasses": [],
+        "provenance": {
+          "speed": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Cruise speed only; search and approach speeds are assumed fractions of cruise."
+          },
+          "fuel": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Usable fuel mass varies with configuration and fuel density."
+          },
+          "capacity": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Seats and stretchers depend on the cabin configuration."
+          },
+          "burn": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Cruise flow is a rounded typical value; search, hover and ground flows are assumed ratios."
+          },
+          "hoist": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Hoisting minutes per person depend on sea state, crew and rescue method."
+          },
+          "servicing": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Preparation, refuelling rate, turnaround, reserve and weather limits."
+          },
+          "availability": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Crew availability and aircraft serviceability are scenario inputs."
+          }
+        },
+        "notes": "Medium twin used for SAR and offshore transport."
+      },
+      {
+        "id": "s92",
+        "name": "Sikorsky S-92 (representative)",
+        "manufacturer": "Sikorsky",
+        "cruiseKnots": 145,
+        "searchKnots": 95,
+        "approachKnots": 75,
+        "fuelKg": 2600,
+        "burn": {
+          "cruise": 850,
+          "search": 765,
+          "hover": 977,
+          "ground": 255
+        },
+        "reserveKg": 425,
+        "enduranceMinutes": 360,
+        "seats": 19,
+        "stretchers": 8,
+        "hoist": true,
+        "hoistMinutesPerPerson": 4,
+        "landingPickupMinutes": 5,
+        "canLand": true,
+        "prepMinutes": 10,
+        "refuelKgPerMinute": 60,
+        "turnaroundMinutes": 20,
+        "limits": {
+          "maxWindKnots": 50,
+          "minVisibilityKm": 1.5,
+          "minCeilingFt": 300,
+          "icingCapable": true,
+          "nightHoist": true,
+          "maxSeaState": 6
+        },
+        "compatibleClasses": [],
+        "provenance": {
+          "speed": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Cruise speed only; search and approach speeds are assumed fractions of cruise."
+          },
+          "fuel": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Usable fuel mass varies with configuration and fuel density."
+          },
+          "capacity": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Seats and stretchers depend on the cabin configuration."
+          },
+          "burn": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Cruise flow is a rounded typical value; search, hover and ground flows are assumed ratios."
+          },
+          "hoist": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Hoisting minutes per person depend on sea state, crew and rescue method."
+          },
+          "servicing": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Preparation, refuelling rate, turnaround, reserve and weather limits."
+          },
+          "availability": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Crew availability and aircraft serviceability are scenario inputs."
+          }
+        },
+        "notes": "Heavy SAR and offshore helicopter."
+      },
+      {
+        "id": "h225",
+        "name": "Airbus H225 (representative)",
+        "manufacturer": "Airbus Helicopters",
+        "cruiseKnots": 140,
+        "searchKnots": 90,
+        "approachKnots": 70,
+        "fuelKg": 2000,
+        "burn": {
+          "cruise": 800,
+          "search": 720,
+          "hover": 920,
+          "ground": 240
+        },
+        "reserveKg": 400,
+        "enduranceMinutes": 330,
+        "seats": 19,
+        "stretchers": 6,
+        "hoist": true,
+        "hoistMinutesPerPerson": 4,
+        "landingPickupMinutes": 5,
+        "canLand": true,
+        "prepMinutes": 10,
+        "refuelKgPerMinute": 55,
+        "turnaroundMinutes": 20,
+        "limits": {
+          "maxWindKnots": 50,
+          "minVisibilityKm": 1.5,
+          "minCeilingFt": 300,
+          "icingCapable": true,
+          "nightHoist": true,
+          "maxSeaState": 6
+        },
+        "compatibleClasses": [],
+        "provenance": {
+          "speed": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Cruise speed only; search and approach speeds are assumed fractions of cruise."
+          },
+          "fuel": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Usable fuel mass varies with configuration and fuel density."
+          },
+          "capacity": {
+            "kind": "public",
+            "note": "Approximate public manufacturer/open-source figure, not re-verified in the build session. Seats and stretchers depend on the cabin configuration."
+          },
+          "burn": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Cruise flow is a rounded typical value; search, hover and ground flows are assumed ratios."
+          },
+          "hoist": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Hoisting minutes per person depend on sea state, crew and rescue method."
+          },
+          "servicing": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Preparation, refuelling rate, turnaround, reserve and weather limits."
+          },
+          "availability": {
+            "kind": "assumed",
+            "note": "Assumed for illustration. Crew availability and aircraft serviceability are scenario inputs."
+          }
+        },
+        "notes": "Heavy twin used for SAR and offshore transport."
+      }
+    ],
+    "aircraft": [
+      {
+        "id": "FI-A",
+        "type": "aw139",
+        "base": {
+          "name": "Turku",
+          "lat": 60.51,
+          "lon": 22.26
+        },
+        "readyMinute": 0,
+        "searchAltitudeFt": 600
+      },
+      {
+        "id": "AX-H",
+        "type": "h145",
+        "base": {
+          "name": "Mariehamn",
+          "lat": 60.12,
+          "lon": 19.9
+        },
+        "readyMinute": 0,
+        "searchAltitudeFt": 600
+      },
+      {
+        "id": "SE-S",
+        "type": "s92",
+        "base": {
+          "name": "Berga",
+          "lat": 59.06,
+          "lon": 18.15
+        },
+        "readyMinute": 5,
+        "searchAltitudeFt": 600
+      },
+      {
+        "id": "EE-H",
+        "type": "h225",
+        "base": {
+          "name": "Ämari",
+          "lat": 59.26,
+          "lon": 24.21
+        },
+        "readyMinute": 8,
+        "searchAltitudeFt": 600
+      }
+    ]
+  }
+}

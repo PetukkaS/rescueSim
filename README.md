@@ -1,10 +1,10 @@
 # RescueSim
 
-RescueSim is an experimental scientific demonstrator of probabilistic helicopter rescue coverage, multi-stage evacuation and hazard-driven rescue demand.
+RescueSim is an experimental scientific demonstrator for helicopter rescue: coverage, multi-stage evacuation, regional rescue operations with a finite fleet, probabilistic search and rescue, and base placement and fleet optimization. It also serves as a portfolio project in simulation and decision support.
 
 > **Not a validated operational or medical planning system.** Do not use it for rescue planning, flight dispatch, emergency advice, medical decisions or aircraft performance decisions.
 
-**Live application:** https://petukkas.github.io/rescueSim/ · v0.3.0 is a public pre-release. Source-available under a [noncommercial licence](#licence).
+**Live application:** https://petukkas.github.io/rescueSim/ · The published pre-release is v0.3.0; v0.6.0 is a release candidate on a development branch and is not yet deployed. Source-available under a [noncommercial licence](#licence).
 
 ## Cascadia case study
 
@@ -15,6 +15,27 @@ RescueSim is an experimental scientific demonstrator of probabilistic helicopter
 ![Fleet, base and dispatch alternatives](docs/screenshots/cascadia-fleet-study.png)
 
 The tsunami layer is modelled by the [Washington Geological Survey](docs/DATA.md). **Rescue demand, medical needs, aircraft, facilities and capacities are illustrative assumptions**, not predictions.
+
+## Four workspaces, four case studies
+
+The application has four simulation modes beside the original coverage mode. Each has a guided case study and a downloadable scenario file (**Setup → Import**). All geography is real and all operations are fictional.
+
+| Mode | Question | Case study | File |
+|---|---|---|---|
+| Disaster response | How does a finite fleet cope with a mass-rescue event? | Baltic ferry emergency, dispatch policies compared | [baltic-mass-rescue.rescuesim.json](public/scenarios/baltic-mass-rescue.rescuesim.json) |
+| Search and rescue | Where is the missing target, and how should aircraft search? | Missing vessel, four allocation strategies on a probability grid | [missing-vessel-search.rescuesim.json](public/scenarios/missing-vessel-search.rescuesim.json) |
+| Regional operations | How does a network behave over days under random demand, outages and stress? | Finnish network: normal, lost aircraft, doubled demand | [finland-operations.rescuesim.json](public/scenarios/finland-operations.rescuesim.json) |
+| Planning | Where should bases go and how should aircraft be allocated? | National network design: static screening, then simulation of a shortlist | [national-network-design.planning.json](public/scenarios/national-network-design.planning.json) |
+
+![Baltic mass rescue](docs/screenshots/baltic-mass-rescue.png)
+
+![Missing vessel search](docs/screenshots/missing-vessel-search.png)
+
+![Finnish regional operations](docs/screenshots/finland-operations.png)
+
+![National network design](docs/screenshots/national-network-design.png)
+
+What the planning case shows: cheap static objectives (p-median, p-center, maximal covering at 30, 60 and 90 minutes; exact enumeration where it fits, heuristics elsewhere) rank many layouts, then a shortlist is simulated with the finite-fleet engine on identical incident streams. Static scores can mislead: in the shipped case some statically attractive layouts answered more slowly in simulation than the current network. Pareto sets are the empirical non-dominated sets among evaluated configurations, not proven global fronts. See [Methodology](METHODOLOGY.md) and [Verification](docs/VERIFICATION.md).
 
 ## Relationship to the thesis
 
@@ -33,7 +54,11 @@ Details are in [Methodology](METHODOLOGY.md).
 - **Reach and service:** what one free helicopter could reach, beside what the finite fleet delivers; comparison of fleet sizes, bases and dispatch policies.
 - **Operation:** a finite fleet with roles, priorities and capacities moves people from rescue origins to safe reception, triage, medical care and shelter.
 - Seeded Monte Carlo comparison of two dispatch policies, recorded playback, charts, JSON and CSV export.
-- All computation runs in the browser. There is no backend.
+- **Regional missions:** fuel-accounted aircraft sorties with wind, refuelling, crews, pads, hospital intake and outages; dispatch policies compared over replications with Kaplan-Meier response times.
+- **Search and rescue:** a hidden target, a Bayesian belief grid with drift, a lateral-range detection model and four multi-aircraft allocation strategies.
+- **Regional operations:** days to weeks of random demand with intervals, scenario comparison and paired differences.
+- **Planning:** base placement and fleet optimization, with exact and heuristic solvers, empirical Pareto fronts and a two-stage static-then-simulated workflow.
+- All computation runs in the browser, heavy work in Web Workers with progress and cancel. There is no backend.
 
 ## Run locally
 
@@ -63,11 +88,16 @@ npm run preview
 4. Click map objects to inspect and edit them; add objects from **Setup → Objects**. Editing clears results.
 5. **Pin for scenario comparison**, change something and run again to compare.
 
-Scenarios are saved in browser storage and can be imported and exported as JSON. Schema 2 is current; schema 1 files from v0.1 still import. Appearance follows the system or can be set to light or dark.
+Scenarios are saved in browser storage and can be imported and exported as JSON. Classic schema 2 is current and schema 1 files from v0.1 still import; regional scenarios use schema 3, search scenarios their own schema and planning problems schema 5. Use `?mode=coverage|disaster|search|operations|planning` to open a workspace directly. Appearance follows the system or can be set to light or dark.
 
 See [Methodology](METHODOLOGY.md), [Data provenance](docs/DATA.md), [Performance](docs/PERFORMANCE.md), [Roadmap](ROADMAP.md), [Changelog](CHANGELOG.md), [Verification](docs/VERIFICATION.md) and [Third-party notices](public/THIRD_PARTY_NOTICES.txt).
 
 ## Known limitations
+
+- Aircraft figures marked `public` were written from memory and are not re-verified; fuel burn, hoist, servicing and availability are assumptions. See [Data provenance](docs/DATA.md) and the aircraft editor.
+- Planning costs, regional demand and candidate sites are illustrative; the planning workflow is a method demonstration, not a siting recommendation.
+- Heuristic planning layouts carry no optimality proof; static travel times ignore wind and queueing; see the planning follow-ups in the [Roadmap](ROADMAP.md).
+- Search strategies that partition the area ignore aircraft endurance.
 
 - Medical-care probabilities, capacities, durations, facilities and fleet roles are illustrative assumptions with no clinical or operational basis. There is no mortality or deterioration model.
 - The hazard layer is a static maximum envelope. Water does not move and does not block aircraft or facilities; facility dryness was checked only for the fictional case-study sites.
