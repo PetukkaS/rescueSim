@@ -35,7 +35,7 @@ type SimAxis = keyof typeof SIM_AXES
 
 const xOf = (c: Configuration, a: XAxis) => a === 'cost' ? c.cost : a === 'aircraft' ? c.aircraft : c.open.length
 const sOf = (c: Configuration, a: SAxis) => a === 'mean' ? c.metrics.meanMinutes : a === 'p90' ? c.metrics.p90Minutes : a === 'max' ? c.metrics.maxMinutes : a === 'busy' ? (1 - c.expectedCoverage) * 100 : (1 - (c.metrics.covered[+a.slice(3)] ?? 0)) * 100
-const simOf = (s: Summary, a: SimAxis) => (a === 'median' ? s.response.median.value : a === 'p90' ? s.response.p90.value : a === 'unmet' ? (s.unmetShare.value ?? 0) * 100 : (s.coverageGap.value ?? 0) * 100) ?? Infinity
+const simOf = (s: Summary, a: SimAxis) => (a === 'median' ? s.response.median.value : a === 'p90' ? s.response.p90.value : a === 'unmet' ? (s.unmetShare.value ?? 0) * 100 : (s.coverageGap.value ?? 0) * 100) ?? 1e6
 const label = (c: Configuration) => c.open.length + ' bases, ' + c.aircraft + ' aircraft, cost ' + c.cost + (c.source.includes('current network') ? ' (current network)' : '')
 const download = (name: string, text: string, type: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); URL.revokeObjectURL(a.href) }
 
@@ -49,6 +49,7 @@ export default function PlanningApp({ workspace, onWorkspace, view, onView, narr
   const [days, setDays] = useState(3)
   const [sims, setSims] = useState<Record<string, Summary>>({})
   const [simIds, setSimIds] = useState<string[]>([])
+  const [simRun, setSimRun] = useState({ replications: 8, days: 3 })
   const [selected, setSelected] = useState<string | null>(null)
   const [left, setLeft] = useState<LeftTab>('start')
   const [right, setRight] = useState<RightTab>('layouts')
@@ -100,7 +101,10 @@ export default function PlanningApp({ workspace, onWorkspace, view, onView, narr
     if (!list.length) return
     const p = { ...problem, simulationHorizonMinutes: days * 1440 }
     if (estimateStage2(p, list, replications, workers).level === 'refuse') { setError('The simulation stage would take too long. Reduce the shortlist, replications or days.'); return }
-    handle.current?.cancel(); setBusy('stage2'); setProgress(0); setError(''); setSims({}); setSimIds(list.map(c => c.id))
+    handle.current?.cancel(); setBusy('stage2'); setProgress(0); setError('')
+    const single = !!ids && ids.length === 1 && simIds.length > 0 && simRun.replications === replications && simRun.days === days
+    if (!single) { setSims({}); setSimIds(list.map(c => c.id)) } else setSimIds(prev => prev.includes(list[0].id) ? prev : [...prev, list[0].id])
+    setSimRun({ replications, days })
     handle.current = runStage2(p, list, replications, { progress: setProgress, one: (id, s) => setSims(prev => ({ ...prev, [id]: s })), done: () => { setBusy(null); setRight('simulated') }, error: m => { setError(m); setBusy(null) } })
   }
   const cancel = () => { handle.current?.cancel(); setBusy(null) }
@@ -194,7 +198,7 @@ export default function PlanningApp({ workspace, onWorkspace, view, onView, narr
       s?.runs ?? '', s?.response.median.value ?? '', s?.response.p90.value ?? '', s?.unmetShare.value ?? '', s?.coverageGap.value ?? ''].map(v => typeof v === 'number' ? +v.toFixed(5) : '"' + String(v).replace(/"/g, '""') + '"').join(',') })
     download(problem.id + '-configurations.csv', [head.join(','), ...rows].join('\n'), 'text/csv')
   }
-  const exportResults = () => download(problem.id + '-results.json', JSON.stringify({ app: 'rescuesim', kind: 'planning-results', problem: problem.id, note: 'Static layouts are heuristic unless marked exact. Pareto sets are empirical among evaluated configurations.', layouts: stage1?.layouts, configurations: configs, simulated: sims, replications, days }, null, 1), 'application/json')
+  const exportResults = () => download(problem.id + '-results.json', JSON.stringify({ app: 'rescuesim', kind: 'planning-results', problem: problem.id, note: 'Static layouts are heuristic unless marked exact. Pareto sets are empirical among evaluated configurations.', layouts: stage1?.layouts, configurations: configs, simulated: sims, replications: simRun.replications, days: simRun.days }, null, 1), 'application/json')
   const exportScenario = (c: Configuration) => download(problem.id + '-' + c.open.length + 'bases-' + c.aircraft + 'ac.rescuesim.json', JSON.stringify(toEnvelope(simulationScenario({ ...problem, simulationHorizonMinutes: days * 1440 }, c)), null, 2), 'application/json')
 
   const layoutTable = <div className="table-scroll"><table className="compare"><thead><tr><th>Objective</th><th>Bases</th><th>Method</th><th>Mean</th><th>p90</th><th>Max</th><th>≤30</th><th>≤60</th><th>≤90</th></tr></thead><tbody>
@@ -212,7 +216,7 @@ export default function PlanningApp({ workspace, onWorkspace, view, onView, narr
     {right === 'simulated' && (simmed.length ? <>
       <div className="button-row">{axisSelect('X', xAxis, setXAxis, X_AXES)}{axisSelect('Y', simAxis, setSimAxis, SIM_AXES)}</div>
       <Scatter title="Simulated configurations" points={simDots} xLabel={X_AXES[xAxis]} yLabel={SIM_AXES[simAxis]} selected={selected} onSelect={id => { setSelected(id); setRight('selected') }} caption={simmed.length + ' of ' + simIds.length + ' simulated'} />
-      <p className="muted">Point estimates over {replications} replications of {days} days, identical incident streams for every configuration. Differences smaller than the interval half-widths in the table are not distinguishable.</p>
+      <p className="muted">Point estimates over {simRun.replications} replications of {simRun.days} days, identical incident streams for every configuration. Differences smaller than the interval half-widths in the table are not distinguishable.</p>
       <div className="table-scroll"><table className="compare"><thead><tr><th>Configuration</th><th>Median</th><th>p90</th><th>Unmet</th><th>≤60 min</th></tr></thead><tbody>
         {simmed.map(id => { const s = sims[id], c = byId.get(id)!; return <tr key={id} className={selected === id ? 'selected' : ''} onClick={() => { setSelected(id); setRight('selected') }} style={{ cursor: 'pointer' }}>
           <td>{label(c)}</td><td>{est(s.response.median, 1, 1)}</td><td>{est(s.response.p90, 1, 1)}</td><td>{pct(s.unmetShare)}</td><td>{pct(s.serviceLevel.find(l => l.minutes === 60)!.share)}</td></tr> })}</tbody></table></div></> : <p className="muted">{busy === 'stage2' ? 'Simulating…' : 'Simulate the shortlist on the Optimize tab.'}</p>)}

@@ -47,7 +47,7 @@ export function runStage1(problem: PlanningProblem, objectives: ObjectiveId[] = 
   let done = 0
   for (const objective of objectives) for (const p of uniquePs) {
     if (opts.cancelled?.()) return { instance, layouts, configurations: [...configs.values()], points, baseline: null }
-    if (p > instance.m) { done++; continue }
+    if (p > instance.m) { opts.progress?.(++done, total); continue }
     const layout = solve(instance, p, objective, forced, seedFor(problem.seeds.search, objective, p), opts.starts ?? 24)
     layouts.push(layout)
     const ids = layout.open.map(j => instance.candidates[j].id)
@@ -69,7 +69,7 @@ export function runStage1(problem: PlanningProblem, objectives: ObjectiveId[] = 
   return { instance, layouts, configurations: [...configs.values()], points, baseline: baselineConfiguration(problem, instance, mid) }
 }
 
-/** The network as simulated today: existing candidates with the aircraft the simulation scenario stations at them. */
+/** The current layout: existing candidates with the number of aircraft the simulation scenario stations at them. Stage 2 simulates it with the problem's single aircraft type and round-the-clock crews, so it is a homogenised version of the scenario fleet. */
 export function baselineConfiguration(problem: PlanningProblem, instance: Instance, T: number): Configuration | null {
   const counts: Record<string, number> = {}
   for (const a of problem.simulation.fleet) if (instance.candidates.some(c => c.id === a.base)) counts[a.base] = (counts[a.base] ?? 0) + 1
@@ -95,6 +95,7 @@ export function shortlist(problem: PlanningProblem, configs: Configuration[], si
   const picked: Configuration[] = []
   for (const layer of layers) {
     const members = layer.map(id => byId.get(id)!).sort((a, b) => a.id < b.id ? -1 : 1)
+    if (picked.length >= size) break
     if (picked.length + members.length <= size) { picked.push(...members); continue }
     // Farthest-point selection on min-max normalised axes.
     const vals = members.map(axes)

@@ -170,6 +170,10 @@ describe('two-stage', () => {
     expect(a.map(c => c.id)).toEqual(b.map(c => c.id)); expect(a.length).toBe(5)
     const ids = new Set(stage.configurations.map(c => c.id)); for (const c of a) expect(ids.has(c.id)).toBe(true)
   })
+  it('shortlist length is exactly min(size, available) for every size', () => {
+    for (let k = 1; k <= stage.configurations.length + 2; k++) expect(shortlist(problem, stage.configurations, k).length).toBe(Math.min(k, stage.configurations.length))
+  })
+  it('exact solver refuses more bases than candidates', () => { expect(solveExact(randomInstance(5, 6, 1), 7, 'p-median')).toBeNull() })
   it('simulation scenarios validate, match the configuration and share incident streams', () => {
     const [c1, c2] = shortlist(problem, stage.configurations, 2)
     const s1 = simulationScenario(problem, c1), s2 = simulationScenario(problem, c2)

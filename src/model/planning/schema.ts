@@ -13,6 +13,13 @@ export function parseProblem(text: string): PlanningProblem {
   if (new Set(raw.candidates.map((c: any) => c.id)).size !== raw.candidates.length) throw new Error('Duplicate candidate ids')
   if (!(raw.basesMin >= 1 && raw.basesMax >= raw.basesMin)) throw new Error('Invalid base range')
   if (!Array.isArray(raw.fleetSizes) || !raw.fleetSizes.length) throw new Error('Fleet sizes missing')
+  const num = (v: any, lo: number, hi: number, name: string) => { if (typeof v !== 'number' || !isFinite(v) || v < lo || v > hi) throw new Error('Invalid ' + name + ' (expected ' + lo + ' to ' + hi + ')') }
+  num(raw.demandCellKm, 5, 200, 'demand grid size'); num(raw.perBaseCap, 1, 20, 'aircraft per base'); num(raw.busyFraction, 0.01, 0.95, 'busy fraction')
+  num(raw.prepMinutes, 0, 120, 'preparation time'); num(raw.detour, 1, 3, 'detour factor'); num(raw.aircraftCost, 0, 1e6, 'aircraft cost'); num(raw.basesMax, 1, raw.candidates.length, 'maximum bases'); num(raw.simulationHorizonMinutes, 60, 30 * 1440, 'simulation horizon')
+  if (!Array.isArray(raw.thresholds) || !raw.thresholds.length || raw.thresholds.some((t: any) => ![30, 60, 90].includes(t))) throw new Error('Thresholds must be chosen from 30, 60 and 90 minutes')
+  for (const f of raw.fleetSizes) num(f, 1, 100, 'fleet size')
+  for (const c of raw.candidates) { num(c.cost, 0, 1e6, 'cost of ' + c.id); num(c.capacity, 1, 20, 'capacity of ' + c.id); if (!['existing', 'candidate', 'excluded'].includes(c.status)) throw new Error('Invalid status of ' + c.id) }
+  if (typeof raw.aircraftType !== 'string') throw new Error('Aircraft type missing')
   if (!raw.simulation?.demand) throw new Error('The simulation scenario needs a demand model')
   return raw as PlanningProblem
 }

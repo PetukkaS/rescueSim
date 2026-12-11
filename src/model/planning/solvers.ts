@@ -51,7 +51,7 @@ const finish = (inst: Instance, open: number[], objective: ObjectiveId, method: 
 
 export function combinationCount(m: number, k: number) { let c = 1; for (let i = 1; i <= k; i++) c = c * (m - k + i) / i; return Math.round(c) }
 export const EXACT_BUDGET = 3e8
-export function exactFeasible(inst: Instance, p: number, forced: number[]) { const k = p - forced.length; return k >= 0 && combinationCount(inst.m - forced.length, k) * inst.n <= EXACT_BUDGET }
+export function exactFeasible(inst: Instance, p: number, forced: number[]) { const k = p - forced.length; return k >= 0 && k <= inst.m - forced.length && combinationCount(inst.m - forced.length, k) * inst.n <= EXACT_BUDGET }
 
 /** Enumerates every set of `p` bases containing the forced ones. Returns null if it would exceed the work budget. */
 export function solveExact(inst: Instance, p: number, objective: ObjectiveId, forced: number[] = []): Layout | null {
