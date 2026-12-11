@@ -1,6 +1,6 @@
 ﻿# Methodology (engine 0.3.0, schema 2)
 
-RescueSim is an experimental educational model. Aircraft performance, facilities, capacities, durations and medical probabilities are illustrative or historical model inputs. Nothing here is a validated operational, flight or clinical estimate.
+RescueSim is an experimental research model. Aircraft performance, facilities, capacities, durations and medical probabilities are illustrative or historical model inputs. Nothing here is a validated operational, flight or clinical estimate.
 
 ## Thesis and scenario provenance
 

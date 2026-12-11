@@ -2,6 +2,13 @@
 
 Records of what was checked for each release. They are not a validation of the model for operational or medical use.
 
+## v0.6.1 stabilization (11 December 2026)
+
+- Focused review of `plan.ts` (fuel, reserve, refuelling, routing cache) and of the search core (`grid.ts`, `detection.ts`, `engine.ts`). Two confirmed defects in the planner, both with regression tests in `src/model/regional/v061.test.ts`: refuelling time ignored the fuel deficit at the first stop; the routing cache ignored spatial weather differences. Search normalisation, the Bayes update, detection draws and hidden-state separation were already covered by invariant tests that pass (`sar.test.ts`); no defect was found in them. Not re-audited in depth this round: demand generation, statistics, planning objectives and fleet allocation (existing tests pass).
+- Results: 223 unit tests, typecheck and production build pass. 57 browser tests pass on three viewports (1280x800, 820x1180 touch, 390x844 phone), Chromium only. Browser tests stub map tiles, because the base map needs the public internet.
+- Accessibility (axe-core 4, map excluded, idle state of each workspace, light and dark): no colour-contrast or serious violations after the tab fix. The remaining finding is the moderate best-practice "region" (some content outside landmarks). No screen-reader, keyboard-only or real-device test was done.
+- Not verified: Firefox, Safari, real phones and tablets.
+
 ## v0.6.0 base placement and fleet optimization (11 December 2026)
 
 - Tests (`src/model/planning/planning.test.ts`, 27): travel-time formula (100 km at 130 kt plus 5 min = 29.9 min); demand surface sums to the daily rate; hand-computed p-median, p-center and covering values on a three-point instance; the exact solver equals an independent brute force for p-median, p-center and covering on random instances; forced bases are honoured; exact mean time never worsens as bases are added; heuristics never beat the exact optimum and multi-start stays within 10% on the test set; seeded determinism; fleet allocation respects fleet size, minimum and capacity, stays within 3% of enumeration on the test instance and grows with fleet size; Pareto sets have no dominated members and dominate every excluded point; stage 1 is deterministic, deduplicated and respects fleet constraints; shortlists are deterministic and bounded; simulation scenarios validate and share incident streams (same arrival minutes for different configurations).

@@ -42,6 +42,8 @@ export interface EnvironmentConfig {
 
 /** Interface for current and future (historical or forecast) datasets. */
 export interface EnvironmentProvider {
+  /** True when conditions never vary in space or time (route caches can be keyed once). */
+  readonly constant: boolean
   weather(point: Point, minute: number): Weather
   /** 0 = night, 1 = full daylight, smooth through civil twilight. */
   daylight(point: Point, minute: number): number
@@ -100,6 +102,7 @@ export function makeEnvironment(config: EnvironmentConfig): EnvironmentProvider 
     return result
   }
   return {
+    constant,
     weather(point, minute) {
       if (constant) return frozen
       const weather = timed(minute)

@@ -1,6 +1,6 @@
 # RescueSim
 
-RescueSim is an experimental scientific demonstrator for helicopter rescue: coverage, multi-stage evacuation, regional rescue operations with a finite fleet, probabilistic search and rescue, and base placement and fleet optimization. It also serves as a portfolio project in simulation and decision support.
+RescueSim is an experimental rescue simulation and decision-support research application, built on a thesis-based helicopter rescue simulation. It covers coverage, multi-stage evacuation, regional rescue operations with a finite fleet, probabilistic search and rescue, and base placement and fleet optimization. It also serves as a portfolio project in simulation and decision support.
 
 > **Not a validated operational or medical planning system.** Do not use it for rescue planning, flight dispatch, emergency advice, medical decisions or aircraft performance decisions.
 

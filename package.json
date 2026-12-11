@@ -1,6 +1,6 @@
 {
   "name": "rescue-sim",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "license": "PolyForm-Noncommercial-1.0.0",
   "author": "Petri Suurnäkki",
   "private": true,
@@ -14,6 +14,7 @@
     "test": "vitest run --dir src",
     "bench": "vitest run --dir bench --disableConsoleIntercept",
     "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
     "preview": "vite preview",
     "benchmark:thesis": "vitest run --dir scripts/benchmark --disableConsoleIntercept"
   },
@@ -23,6 +24,8 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.63.0",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",

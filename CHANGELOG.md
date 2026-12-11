@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1: Stabilization and verification
+
+- Fixed: refuelling at the first stop of a multi-stop route was timed from the burn of that leg alone, so an aircraft that left its base part-fuelled was refuelled too quickly (underestimated by up to the missing fuel divided by the refuelling rate, about 5 min in the regression case).
+- Fixed: the routing-graph cache was keyed by the wind at one node, so with spatially varying weather (zones, gradients) a plan could reuse leg costs from a different field; arrival time and the choice of refuelling path could be wrong. The key now follows the conditions at every refuel node and a 10-minute bucket in time. Environment providers expose `constant`.
+- Persistent browser tests (`e2e/`, `npm run test:e2e`; Playwright against the production build under the Pages subpath) on desktop, tablet and phone viewports: every workspace, themes, accessibility scan (axe, including colour contrast), scenario edit, export and import, bad import, coverage, disaster, search, operations playback, planning stages 1 and 2, progress and cancel, comparison matrix and pinning.
+- Fixed from those tests: the guided-case card covered setup tabs and lower controls on tablets and phones (now docked at the bottom of the map, above the sheet on phones); a new result left the setup sheet stacked under the results sheet on phones; selected tabs in the dark theme had white text on light blue (contrast 2.8, now the accent ink colour).
+- Wording: the product is described as an experimental rescue simulation and decision-support research application; panel disclaimers are shorter and no longer call it educational.
+- 2 new unit tests.
+
 ## 0.6.0: Base placement and fleet optimization
 
 - Planning workspace (`src/model/planning`, `src/plan`): existing, candidate and excluded bases (editable, add on the map), a demand surface derived from the scenario demand model, and a problem file that can be exported and imported.

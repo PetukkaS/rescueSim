@@ -200,7 +200,7 @@ export default function SearchApp({ workspace, onWorkspace, view, onView, narrow
     left={leftPanel} right={rightPanel} bottom={bottom}
     status={demo !== null ? <SarDemo step={demo} setStep={setDemo} scn={scn} result={result} actions={{ run: () => run(), compare: runCompare, setLeft, setRight, setScn: edit, reveal: () => setReveal(true), play: () => { setT(0); setPlaying(true) } }} /> : null}
     map={<MapView bounds={bounds} layers={layers} toggles={toggles} fit={fit} insets={insets} placing={placing ? 'lkp' : null} onPoint={p => { if (placing) { edit({ ...scn, lkp: p }); setPlaying(false); setPlacing(false) } }} />}
-    leftLabel="Setup" rightLabel="Results" disclaimer="Fictional exercise on real geography. Not for operational search planning. Sweep widths and aircraft figures are illustrative."
+    leftLabel="Setup" rightLabel="Results" disclaimer="Fictional exercise on real geography. Not validated for operations. Sweep widths and aircraft figures are illustrative."
     help={<><h2>Search and rescue</h2><p>The map shows the planner's <strong>probability</strong> for where the target is, not the target. It spreads by drift, shrinks where aircraft searched and found nothing, and is renormalised by Bayes' rule. The real target is drawn at random from the starting uncertainty and stays hidden unless you reveal it after a run.</p>
       <ul><li><strong>Strategies</strong> decide which area each aircraft searches. Compare them over many random targets, not one.</li><li><strong>Probability of success</strong> is the planner's estimate; <strong>found</strong> is what actually happened in the simulation.</li><li>Fuel limits each sortie; aircraft return, refuel and relaunch, and may be re-planned with the updated map.</li></ul></>} />
 }

@@ -149,10 +149,17 @@ const fingerprint = (p: AircraftType) => {
   return f
 }
 function graphFor(ctx: PlanContext, profile: AircraftType, nodes: Site[], sitesKey: string): Graph {
+  // Leg costs depend on conditions along every leg, so the key follows the whole field: a constant environment is keyed once,
+  // a varying one by a 10-minute bucket plus the coarse conditions at every node.
   const w = ctx.env.weather(nodes[0] ?? { lat: 0, lon: 0 }, ctx.minute)
+  let field = ''
+  if (!ctx.env.constant) {
+    field = 't' + Math.floor(ctx.minute / 10)
+    for (const node of nodes) { const x = ctx.env.weather(node, ctx.minute); field += ',' + key(x.windFromDeg, 15) + ':' + key(x.windKnots, 5) }
+  }
   let closed = ''
   for (const site of nodes) if (site.closures && !ctx.isOpen(site, ctx.minute)) closed += site.id
-  const cacheKey = fingerprint(profile) + '|' + sitesKey + '|' + key(w.windFromDeg, 15) + '|' + key(w.windKnots, 5) + '|' + closed
+  const cacheKey = fingerprint(profile) + '|' + sitesKey + '|' + key(w.windFromDeg, 15) + '|' + key(w.windKnots, 5) + '|' + closed + '|' + field
   let graph = ctx.cache.get(cacheKey) as Graph | undefined
   if (graph) return graph
   const n = nodes.length
@@ -222,7 +229,7 @@ function routeOptions(ctx: PlanContext, profile: AircraftType, from: Point, to: 
     for (const start of first) {
       const path = graph.cost[start.node * n + end.node]
       if (path === Infinity) continue
-      const total = start.l.minutes + start.l.burn / profile.refuelKgPerMinute + HANDLING + path + end.l.minutes
+      const total = start.l.minutes + (profile.fuelKg - state.fuel + start.l.burn) / profile.refuelKgPerMinute + HANDLING + path + end.l.minutes
       if (!best || total < best.total) best = { start, total }
     }
     if (!best) continue
@@ -232,7 +239,7 @@ function routeOptions(ctx: PlanContext, profile: AircraftType, from: Point, to: 
       steps.push({ phase: 'refuelling', from: site, to: site, minutes: arrivalBurn / profile.refuelKgPerMinute + HANDLING, burnKg: 0, distanceKm: 0, site: site.id, refuel: true })
     }
     steps.push({ phase, from, to: fuelSites[best.start.node], minutes: best.start.l.minutes, burnKg: best.start.l.burn, distanceKm: best.start.l.distance })
-    stop(best.start.node, best.start.l.burn)
+    stop(best.start.node, profile.fuelKg - state.fuel + best.start.l.burn)
     let at = best.start.node
     while (at !== end.node) {
       const hop = graph.next[at * n + end.node]

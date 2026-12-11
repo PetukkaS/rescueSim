@@ -211,7 +211,7 @@ export default function MissionsApp({ workspace, onWorkspace, view, onView, narr
     nav={<ModeNav workspace={workspace} onWorkspace={onWorkspace} view={view} onView={onView} narrow={narrow} />}
     left={leftPanel} right={rightPanel} bottom={bottom} status={note}
     map={<MapView bounds={scn.bounds} layers={layers} toggles={toggles} fit={fit} insets={insets} onSelect={setSelected} onPoint={addIncident} placing={addMode ? 'incident' : null} selected={selected} />}
-    leftLabel="Setup" rightLabel="Results" disclaimer="Fictional exercise on real geography. Not for operational planning. Aircraft figures are illustrative."
+    leftLabel="Setup" rightLabel="Results" disclaimer="Fictional exercise on real geography. Not validated for operations. Aircraft figures are illustrative."
     help={<><h2>Regional missions</h2><p>A finite fleet serves incidents under fuel, weather, crew and facility limits. Dispatch policies see only incidents that have already appeared. Edit anything on the left, run one mission set to replay it, or run replications for intervals.</p>
       <ul><li><strong>Coverage layers</strong> differ: nominal assumes all aircraft at base; available counts idle serviceable aircraft; fuel-feasible adds fuel, weather and exclusions; simulated is what the run actually achieved.</li>
         <li>Rejections state a reason: capability, range, terrain, endurance or weather.</li></ul><p className="muted">{DEMO_STEPS.length} step guided demonstration: Scenarios → Guided Baltic demonstration.</p></>} />

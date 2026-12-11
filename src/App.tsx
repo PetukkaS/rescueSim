@@ -490,7 +490,7 @@ export default function App({ forced, nav }: { forced?: Mode; nav?: ReactNode } 
 
     {run && frame && <Playback run={run} frame={frame} time={time} onTime={setTime} />}
 
-    <p className="disclaimer glass">Experimental thesis demonstration. Not for rescue planning, flight dispatch, medical or emergency advice.</p>
+    <p className="disclaimer glass">Experimental research simulation on fictional scenarios. Not validated for operational rescue, dispatch or medical use.</p>
     <Help ref={help} onClose={() => help.current?.close()} />
   </div>
 }
