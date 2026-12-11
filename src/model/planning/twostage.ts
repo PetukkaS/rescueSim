@@ -1,0 +1,135 @@
+/**
+ * Two-stage workflow. Stage 1 generates layouts with cheap static objectives and ranks them. Stage 2 simulates a shortlist
+ * with the finite-fleet regional engine, using identical incident realisations (common random numbers) for every configuration.
+ */
+import { libraryProfile } from '../regional/aircraft'
+import type { FleetAircraft, RegionalScenario, Site } from '../regional/types'
+import { seedFor } from '../scenario'
+import { allocateFleet } from './fleet'
+import { buildInstance, demandSurface } from './instance'
+import type { Instance } from './instance'
+import { dominates, paretoLayers } from './pareto'
+import { metricsOf, solve } from './solvers'
+import type { Configuration, DemandPoint, Layout, ObjectiveId, PlanningProblem } from './types'
+import { OBJECTIVES } from './types'
+
+export interface Stage1 { instance: Instance; layouts: Layout[]; configurations: Configuration[]; points: DemandPoint[] }
+
+export function buildPoints(problem: PlanningProblem): DemandPoint[] {
+  const demand = problem.simulation.demand
+  if (!demand) throw new Error('The simulation scenario needs a demand model')
+  return demandSurface(demand, problem.simulation.bounds, problem.demandCellKm)
+}
+
+export const configurationId = (open: string[], counts: Record<string, number>) =>
+  [...open].sort().map(id => id + 'x' + (counts[id] ?? 0)).join('+')
+
+export const configurationCost = (problem: PlanningProblem, open: string[], aircraft: number) =>
+  open.reduce((s, id) => s + (problem.candidates.find(c => c.id === id)?.cost ?? 0), 0) + aircraft * problem.aircraftCost
+
+/** Problem size, for workload limits shown before a run. */
+export function stage1Work(problem: PlanningProblem, instance: Instance, objectives: ObjectiveId[]) {
+  const ps = Math.max(0, problem.basesMax - problem.basesMin + 1)
+  return { solves: objectives.length * ps, allocations: objectives.length * ps * problem.fleetSizes.length, candidates: instance.m, demandPoints: instance.n }
+}
+
+export function runStage1(problem: PlanningProblem, objectives: ObjectiveId[] = OBJECTIVES, opts: { starts?: number; progress?: (done: number, total: number) => void; cancelled?: () => boolean } = {}): Stage1 {
+  const points = buildPoints(problem)
+  const instance = buildInstance(problem, points)
+  const forced = problem.keepExisting ? instance.candidates.flatMap((c, j) => c.status === 'existing' ? [j] : []) : []
+  const layouts: Layout[] = []
+  const configs = new Map<string, Configuration>()
+  const mid = problem.thresholds[Math.min(1, problem.thresholds.length - 1)] ?? 60
+  const ps: number[] = []
+  for (let p = problem.basesMin; p <= problem.basesMax; p++) ps.push(Math.max(p, forced.length))
+  const uniquePs = [...new Set(ps)]
+  const total = objectives.length * uniquePs.length
+  let done = 0
+  for (const objective of objectives) for (const p of uniquePs) {
+    if (opts.cancelled?.()) return { instance, layouts, configurations: [...configs.values()], points }
+    if (p > instance.m) { done++; continue }
+    const layout = solve(instance, p, objective, forced, seedFor(problem.seeds.search, objective, p), opts.starts ?? 24)
+    layouts.push(layout)
+    const ids = layout.open.map(j => instance.candidates[j].id)
+    const label = objective + ':' + layout.method
+    for (const fleet of problem.fleetSizes) {
+      if (fleet < layout.open.length || fleet > layout.open.length * problem.perBaseCap) continue
+      const caps = layout.open.map(j => Math.min(problem.perBaseCap, instance.candidates[j].capacity))
+      const alloc = allocateFleet(instance, layout.open, fleet, { cap: problem.perBaseCap, T: mid, busy: problem.busyFraction, caps })
+      if (alloc.counts.reduce((a, b) => a + b, 0) !== fleet) continue
+      const counts: Record<string, number> = {}
+      layout.open.forEach((_, a) => { counts[ids[a]] = alloc.counts[a] })
+      const id = configurationId(ids, counts)
+      const existing = configs.get(id)
+      if (existing) { if (!existing.source.includes(label)) existing.source.push(label); continue }
+      configs.set(id, { id, open: [...ids].sort(), counts, source: [label], metrics: layout.metrics, expectedCoverage: alloc.expectedCoverage, cost: configurationCost(problem, ids, fleet), aircraft: fleet })
+    }
+    opts.progress?.(++done, total)
+  }
+  return { instance, layouts, configurations: [...configs.values()], points }
+}
+
+/** Axes of the static Pareto analysis, all minimised. */
+export function staticAxes(problem: PlanningProblem, c: Configuration): number[] {
+  const T = problem.thresholds[Math.min(1, problem.thresholds.length - 1)] ?? 60
+  return [c.metrics.meanMinutes, 1 - c.expectedCoverage, c.cost, c.metrics.maxMinutes, 1 - (c.metrics.covered[T] ?? 0)]
+}
+
+/** Shortlist for simulation: successive empirical Pareto layers on mean time, expected coverage and cost, thinned for diversity within the last layer. */
+export function shortlist(problem: PlanningProblem, configs: Configuration[], size: number): Configuration[] {
+  if (configs.length <= size) return [...configs].sort((a, b) => a.id < b.id ? -1 : 1)
+  const axes = (c: Configuration) => { const a = staticAxes(problem, c); return [a[0], a[1], a[2]] }
+  const layers = paretoLayers(configs.map(c => ({ id: c.id, values: axes(c) })))
+  const byId = new Map(configs.map(c => [c.id, c]))
+  const picked: Configuration[] = []
+  for (const layer of layers) {
+    const members = layer.map(id => byId.get(id)!).sort((a, b) => a.id < b.id ? -1 : 1)
+    if (picked.length + members.length <= size) { picked.push(...members); continue }
+    // Farthest-point selection on min-max normalised axes.
+    const vals = members.map(axes)
+    const lo = [0, 1, 2].map(k => Math.min(...vals.map(v => v[k]))), hi = [0, 1, 2].map(k => Math.max(...vals.map(v => v[k])))
+    const norm = vals.map(v => v.map((x, k) => hi[k] > lo[k] ? (x - lo[k]) / (hi[k] - lo[k]) : 0))
+    const chosen: number[] = [0]
+    while (picked.length + chosen.length < size) {
+      let bestI = -1, bestD = -1
+      for (let i = 0; i < members.length; i++) {
+        if (chosen.includes(i)) continue
+        const d = Math.min(...chosen.map(c => Math.hypot(...norm[i].map((x, k) => x - norm[c][k]))))
+        if (d > bestD) { bestD = d; bestI = i }
+      }
+      if (bestI < 0) break
+      chosen.push(bestI)
+    }
+    picked.push(...chosen.map(i => members[i]))
+    break
+  }
+  return picked
+}
+
+/** The regional scenario for one configuration: bases and fleet replaced, one round-the-clock crew per aircraft. Incident streams are unchanged, so every configuration sees the same demand. */
+export function simulationScenario(problem: PlanningProblem, config: Configuration): RegionalScenario {
+  const scn = structuredClone(problem.simulation)
+  const type = libraryProfile(problem.aircraftType)
+  if (!type) throw new Error('Unknown aircraft type ' + problem.aircraftType)
+  if (!scn.aircraftTypes.some(t => t.id === type.id)) scn.aircraftTypes.push(structuredClone(type))
+  const kept = scn.sites.filter(s => s.class !== 'base' && !s.base)
+  const bases: Site[] = config.open.map(id => {
+    const c = problem.candidates.find(x => x.id === id)!
+    return { id: c.id, name: c.name, lat: c.lat, lon: c.lon, class: 'base', region: c.region, refuel: true, base: true, reception: false, pads: 2 }
+  })
+  scn.sites = [...kept, ...bases]
+  const fleet: FleetAircraft[] = []
+  for (const id of config.open) for (let k = 1; k <= config.counts[id]; k++) {
+    const c = problem.candidates.find(x => x.id === id)!
+    fleet.push({ id: 'A-' + id + '-' + k, type: type.id, base: id, region: c.region })
+  }
+  scn.fleet = fleet
+  scn.crews = fleet.map(a => ({ id: 'crew-' + a.id, site: a.base, shiftStart: 0, shiftMinutes: 1440, extensionMinutes: 60 }))
+  scn.horizonMinutes = problem.simulationHorizonMinutes
+  scn.id = problem.id + '-' + config.id
+  scn.name = problem.name + ': ' + config.open.length + ' bases, ' + config.aircraft + ' aircraft'
+  return scn
+}
+
+export const dominatesConfig = (problem: PlanningProblem, a: Configuration, b: Configuration) => dominates(staticAxes(problem, a), staticAxes(problem, b))
+export { metricsOf }
