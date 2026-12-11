@@ -1,7 +1,7 @@
 /** The downloadable flagship scenarios in public/scenarios are generated from code and must import again. `WRITE_SCENARIOS=1 npm test` rewrites them. */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { networkDesign } from './planning/scenarios'
+import { networkDesign, networkDesignMixed } from './planning/scenarios'
 import { exportProblem, parseProblem } from './planning/schema'
 import { baltic, finland } from './regional/scenarios'
 import { importRegional, toEnvelope as regionalEnvelope } from './regional/schema'
@@ -14,6 +14,7 @@ const files: [string, () => string, (t: string) => unknown][] = [
   ['missing-vessel-search.rescuesim.json', () => JSON.stringify(sarEnvelope(missingVessel()), null, 2), importSar],
   ['finland-operations.rescuesim.json', () => JSON.stringify(regionalEnvelope({ ...finland(), horizonMinutes: 7 * 1440 }), null, 2), importRegional],
   ['national-network-design.planning.json', () => exportProblem(networkDesign()), parseProblem],
+  ['national-network-design-mixed.planning.json', () => exportProblem(networkDesignMixed()), parseProblem],
 ]
 describe('flagship scenario files', () => {
   if (process.env.WRITE_SCENARIOS) { mkdirSync(dir, { recursive: true }); for (const [name, make] of files) writeFileSync(new URL(name, dir), make() + '\n') }

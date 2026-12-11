@@ -34,4 +34,22 @@ export function networkDesign(): PlanningProblem {
     ],
   }
 }
-export const PLANNING_PROBLEMS = { 'network-design': networkDesign } as const
+
+/** The national problem with a mixed fleet and a budget ladder. Costs are invented. Two imported sites await approval, one is approved, and the smallest site only accepts the light type. */
+export function networkDesignMixed(): PlanningProblem {
+  const p = networkDesign()
+  const mark = (id: string, patch: Partial<Candidate>) => { const c = p.candidates.find(x => x.id === id); if (c) Object.assign(c, patch) }
+  mark('c-kuusamo', { imported: true, note: 'Imported from an airport list. Not approved: suitability has not been assessed.' })
+  mark('c-ivalo', { imported: true, note: 'Imported from an airport list. Not approved: suitability has not been assessed.' })
+  mark('c-kittila', { imported: true, approved: true, note: 'Imported, then approved manually for this study.' })
+  mark('c-hanko', { allowedTypes: ['h145'], note: 'Small site: light type only (assumed).' })
+  const types = Array.from(new Set(p.simulation.fleet.map(a => a.type)))
+  return { ...p, id: 'network-design-mixed', name: 'National network design, mixed fleet',
+    description: 'The national network with three aircraft types, a budget ladder and site suitability. Imported airport sites count only after manual approval.',
+    mixed: { types: [{ type: 'h145', available: 10, cost: 25 }, { type: 'aw139', available: 6, cost: 45 }, ...(types.includes('aw189') ? [] : [{ type: 'aw189', available: 3, cost: 70 }])], budgets: [350, 450, 550] },
+    fleetSizes: [14], screening: { environment: false, fuel: true, minute: 0 },
+    assumptions: [...p.assumptions.filter(a => !a.startsWith('Costs are invented')), 'Costs are invented units: bases 10 to 14, aircraft 25 (light), 45 (medium), 70 (heavy). They are not budgets of any real organisation.',
+      'Stage 1 screening excludes demand points beyond the out-and-back fuel range of a type (no refuelling away from the base). The simulation in stage 2 refuels at hospitals and pads.',
+      'Imported sites are unsuitable until approved. Approval here is part of the fictional study design and implies no site assessment.'] }
+}
+export const PLANNING_PROBLEMS = { 'network-design': networkDesign, 'network-design-mixed': networkDesignMixed } as const

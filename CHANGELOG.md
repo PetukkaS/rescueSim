@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0: Mixed-fleet optimization
+
+- Mixed fleets (`mixed.ts`): several aircraft types with availability limits and per-type cost, base capacity and site compatibility, a fleet-size limit and budget levels (bases plus aircraft). Allocation by expected coverage with per-type busy probabilities and type-specific travel times; greedy by gain and by gain per cost, keeping the better, with seeding that reserves money for the remaining bases. Compared with enumeration on small cases.
+- Candidate suitability: imported sites are unsuitable until a person approves them; `approved: false` always excludes; `allowedTypes` limits the types a site accepts. The shipped mixed problem has two unapproved imported sites, one approved, and one light-type-only site.
+- Environment-aware stage 1 screening (optional): out-and-back fuel range and, with the scenario weather at one moment, wind-triangle ground speed and envelope limits per type. Off by default, so single-type problems reproduce the earlier matrices exactly (tested).
+- Robust stage 2 (`robust.ts`): stress scenarios (demand surge, one aircraft down, busiest base out for two days, uniform storm) on the same replication indices for every configuration; mean, CVaR 90% of unmet persons and of response time, worst stress, probability that unmet stays under 5%, share within 30/60/90 minutes, utilization. Stresses are illustrative assumptions.
+- Planning workspace: mixed-fleet editor, budget levels, approval boxes, screening options, Budget tab (best configuration per level against the current network), Robust tab (stress choice, ranking by tail measure, per-stress table, cost against tail chart), per-type fleet in the selected view, CSV columns, and "Open in Operations workspace".
+- Planning documents move to schema 6 (additive). Schema 5 files load unchanged.
+- 19 new tests and a browser test on desktop, tablet and phone. A defect found by the enumeration comparison: seeding could spend the budget on an early expensive aircraft and leave a later base without one; fixed.
+- Deferred: crew and hoist compatibility rules beyond type and site lists, per-site pad sizes, optimizing the mix with the simulator in the loop (stage 2 evaluates generated configurations only), formal budget optimality proofs.
+
 ## 0.7.0: Environmental conditions and flight feasibility
 
 - Environment model: gridded, time-indexed fields (`GridField`: bilinear in space, linear in time, wind and current as vector components), terrain grid, precipitation and an icing-risk index, with a data kind (measured, forecast, reanalysis, synthetic) on every field; the import check rejects fields without one, with wrong lengths or out of order frames. Zones stay the user's last word over fields.

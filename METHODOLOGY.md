@@ -255,3 +255,17 @@ Uses the regional engine of v0.3.0 with a demand model instead of a fixed incide
 **Planning time.** A sortie is planned at the decision time but each leg uses conditions and site closures at the minute it will be flown (decision time plus the planned time to reach it). Execution uses the actual conditions when it flies each planned sub-leg; fuel shortfalls trigger the existing diversion logic.
 
 **Icing.** An illustrative index from 0 to 1 (see docs/ENVIRONMENT_DATA.md). No ice accretion or aerodynamic model is implemented.
+
+## Mixed-fleet optimization (v0.8.0)
+
+**Problem.** Choose open bases, and for each open base the number of aircraft of each type, to maximise busy-adjusted expected coverage subject to: availability per type, aircraft per base (problem limit and the site's capacity), sites that accept the type, a fleet-size limit and an optional budget covering base and aircraft costs. All costs are invented units.
+
+**Expected coverage.** With busy probability q_t of type t, a demand point is uncovered with probability the product of q_t^k_t over the aircraft that reach it within T minutes, so covered with 1 minus that product, weighted by demand. This is the independent-busy approximation of MEXCLP generalised to several types. It ignores queueing and correlated demand, which stage 2 simulates.
+
+**Type travel time.** Preparation time plus great-circle distance times the detour factor at the type's cruise speed. Optional screening sets the time to infinity when the type is not allowed at the site, when the out-and-back flight at cruise burn needs more than usable fuel (fuel minus reserve, no refuelling away from the base), or with environment screening on when the weather at the leg midpoint at the chosen minute breaks a hard limit or when the wind triangle is infeasible; ground speed then follows the wind triangle outbound, and the return leg is used for the fuel check. Layout solvers use the composite time (fastest allowed type), so a layout is judged by the best aircraft each site could host.
+
+**Allocation.** Seed one aircraft per base (best marginal gain, holding back money for later seeds), then add the aircraft with the largest marginal gain, repeated with gain per unit cost, keeping the better result. Heuristic; checked against enumeration on small instances. Budget levels give one allocation per layout and level.
+
+**Suitability.** A site is usable when not excluded, not rejected, and, if imported, approved by a person. Approval is manual and says nothing about real suitability.
+
+**Robust evaluation.** Every configuration is simulated under the same stress scenarios on the same replication indices; incident streams depend on the scenario seed, not on the configuration, so differences between configurations are not random demand differences. A surge changes the rate, so its incident lists differ from nominal ones (same seeds). Measures per replication are pooled with equal weights over the chosen stresses. CVaR at level 0.9 is the mean of the worst 10% of samples (rounded up in count). Response means include incidents that received an aircraft; others appear in the unmet share, so mean response alone understates failure. Stress parameters are assumptions.

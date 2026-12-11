@@ -19,3 +19,5 @@ BUILD_PROMPT.md
 
 # Local agent handover with private context
 HANDOVER.local.md
+test-results/
+playwright-report/

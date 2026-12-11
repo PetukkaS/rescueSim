@@ -2,6 +2,16 @@
 
 Records of what was checked for each release. They are not a validation of the model for operational or medical use.
 
+## v0.8.0 mixed-fleet optimization (11 December 2026)
+
+- Tests (`src/model/planning/mixed.test.ts`, 19): site approval rules; the one-type time matrix equals the earlier formula and a one-type allocation without budget equals the earlier fleet allocation; availability, base capacity, compatibility, fleet limit and budget respected for several budgets; tight-budget feasibility; coverage non-decreasing in the budget; fuel-range and wind screening against the unscreened matrix; stage 1 configurations satisfy every constraint; the simulation scenario holds the stated mix; CVaR on a hand example; stress scenarios change only what they state; evaluation deterministic; schema 5 import and mixed validation.
+- Greedy against enumeration (3 layouts of 3 to 4 bases, 14 demand points, three types, 3 thresholds, 6 budgets, 3 fleet limits; 126 feasible cases): mean gap 0.25%, 7 cases above 1%, worst 5.8%. The first version reached 100% on infeasible seeding (budget spent on an expensive early choice); fixed by reserving money for later seeds. The allocation is a heuristic with no optimality proof.
+- Benchmark (one core, mixed national problem, 295 demand points, 29 candidates, 2 objectives, 8 starts): stage 1 about 1.0 s (single-type 30 candidates about 1.3 s). Robust evaluation of three configurations under five stresses, 6 replications and 3 days each: about 54 s.
+- Recorded run (stage 1 only, static screening, fuel range on, budget levels 350, 450, 550, invented units): best expected coverage at the 60-minute threshold 97.8% (cost 340, 10 light aircraft), 99.1% (cost 440, 10 light plus 2 medium), 99.6% (cost 520, 10 light plus 4 medium); the current network (9 light plus 3 medium, cost 460) 98.8%. These are screening values on a synthetic demand model, not recommendations.
+- Recorded robust run (3 configurations, 6 replications x 3 days x 5 stresses, same seeds): mean response about 43.5 min (current network), 59.6 min (cost 340), 36.3 min (cost 520); unmet persons 0.2 to 0.3% in every case, CVaR 90% unmet 0.7% (current), 1.1% (340), 0.7% (520). With 6 replications the differences between the two cheaper layouts' unmet shares are within noise; no claim is made about them.
+- Browser: mixed-fleet case on desktop, tablet and phone (approval boxes, availability inputs, stage 1, budget tab, robust evaluation of one configuration).
+- Not verified: any real fleet, cost or site data (all invented); stress parameters are assumptions, not calibrated.
+
 ## v0.7.0 environment and flight feasibility (11 December 2026)
 
 - Tests (`src/model/regional/environment.test.ts`, 21): wind triangle against analytic head, tail and cross cases and against the vector solution on a grid of tracks and winds; interpolation exact at nodes, bilinear and linear in time, vectors not angles; detour length against the analytic tangent-and-arc length (within 3%, never inside the circle); concave polygon; temporary exclusions; infeasible detour by fuel; icing limits by profile; en-route icing zone avoidance; envelope limits; document round trip; the bundled GFS files validate and interpolate to plausible values; a rising wind slows a later leg.
