@@ -3,7 +3,7 @@
 ## Milestones in progress
 
 - v0.3.0 Regional missions: done (see CHANGELOG).
-- v0.4.0 Probabilistic search and rescue.
+- v0.4.0 Probabilistic search and rescue: done (see CHANGELOG).
 - v0.5.0 Continuous regional operations.
 - v0.6.0 Base placement and fleet optimization.
 
@@ -43,3 +43,11 @@ Known v0.3 gaps: routes are straight great-circle legs that are rejected, not re
 - Narrow the gap to v0.1 speed for small operation batches.
 - Marker clustering for scenarios with thousands of objects.
 
+
+## Search and rescue follow-ups
+
+- Replace the fixed sweep widths with a documented table keyed by target and sensor, once a verifiable source is chosen.
+- In-flight retasking and fixed-wing or surface assets; the baseline plans each sortie once.
+- Spatially varying drift (a wind and current field) for the planner; it uses one value at the belief centroid.
+- Partition strategies ignore differences in aircraft endurance; capacity-aware partitioning is not implemented.
+- Terrain masking and land cover for land searches.

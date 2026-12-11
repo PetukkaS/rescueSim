@@ -186,3 +186,23 @@ Implemented in `src/model/regional`. These are fictional exercises on real geogr
 **Aircraft provenance.** `public` means an approximate figure from public sources that was recalled and not re-verified during development; `assumed` means invented for the simulator. Fuel burn, hoist and servicing times and availability are always assumed.
 
 **Coverage layers.** Nominal (all aircraft at base), available (idle and serviceable now), fuel-feasible (adds fuel, weather, closures, exclusions), simulated (what the recorded run achieved).
+
+## Probabilistic search and rescue (v0.4.0)
+
+Implemented in `src/model/sar`. Fictional exercises on real geography.
+
+**Information boundary.** The simulator holds a hidden target position (`World`). Planning code receives only a `Belief`: the probability grid, the planner's own motion model and the environment. A test checks that two different hidden targets give identical sortie logs until a detection.
+
+**Probability grid.** A square grid in a local azimuthal-equidistant projection centred on the last known position. Cells are treated as equal-area; the distortion is below 0.1% at 200 km. Gaussian, elliptical (principal axis by bearing) and uniform-disc priors are integrated per cell with 4 by 4 sub-samples. Mass beyond the grid is stored in an `outside` bucket and never returns. The sum of inside and outside mass, plus the mass removed by unsuccessful searches, is one; the engine reports the error.
+
+**Motion.** Drift velocity is a leeway term (fraction of wind speed, optional angle), a current term and a constant velocity, plus diffusion with variance 2 D t per axis. The belief is moved by whole-cell shifts and Gaussian blurs; fractional movement and variance accumulate until they are large enough to apply, which avoids the numerical diffusion of repeated sub-cell interpolation. The position error is at most half a cell.
+
+**Detection.** A pass at lateral distance d detects with p(d) = p0 exp(-d^2 / 2 s^2), s = W / (p0 sqrt(2 pi)), so the area under the curve is the effective sweep width W. Each straight piece of search flying is a strip without end caps with one detection chance; pieces are cut at time-step boundaries. W is scaled by visibility, daylight, altitude and sea state. All of these values and factors are assumptions of this simulator, not published search-theory values.
+
+**Bayes update.** After each time step the grid is propagated to mid-step, multiplied by (1 - pod) per cell, and propagated on. pod for a cell averages the detection curve over sub-points of the cell and combines pieces as independent chances. Cumulative probability of success is the removed mass. Target detections are sampled from per-piece seeded draws against the hidden position at mid-step.
+
+**Allocation.** All strategies work on a region of interest of about two standard deviations each way along the principal axes of the remaining belief, discounted by effort already planned for airborne aircraft. Equal partition uses equal-width strips; probability-weighted sectors cut strips holding equal probability; highest probability first tiles the region and sends the nearest aircraft to the densest tiles; greedy expected benefit picks, aircraft by aircraft, the area with the best expected detection per minute of sortie, then discounts the probability it would remove. Partition strategies do not account for aircraft endurance. For one aircraft the partition strategies reduce to searching the whole region.
+
+**Sorties.** Each sortie is planned once from the belief at its start with the wind at the base, flown at search speed on the pattern and cut where the remaining fuel would fall below reserve plus the fuel to fly home. The aircraft refuels and launches again, either re-planned from the updated belief or continuing the unfinished route.
+
+**Monte Carlo.** Replication r fixes the hidden target draw, the diffusion path and the per-piece detection draws, so strategies are compared on shared random numbers. Rates use Wilson intervals; times use Kaplan-Meier with non-detections censored at the horizon; other means use a bootstrap over replications.

@@ -393,7 +393,7 @@ i.key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; ve
 .tabs button[aria-selected=true] { background: var(--accent, #257de0); color: #fff; }
 .panel-stack { display: grid; gap: .6rem; }
 .button-row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
-.run-bar { position: sticky; bottom: 0; display: grid; gap: .4rem; padding: .6rem 0 .2rem; background: var(--raised, #fff); z-index: 2; border-top: 1px solid var(--line, #d0d7de); margin-top: .8rem; }
+.run-bar { position: sticky; bottom: 0; display: grid; gap: .4rem; padding: .6rem 0 .2rem; background: var(--glass-solid, #fff); z-index: 2; border-top: 1px solid var(--line, #d0d7de); margin-top: .8rem; }
 .unit-row { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; padding: .3rem 0; border-bottom: 1px solid var(--line, #d0d7de); }
 .check.inline, .field.inline { display: inline-flex; gap: .3rem; align-items: center; }
 .stats { display: grid; grid-template-columns: 1fr auto; gap: .15rem .8rem; margin: 0; }

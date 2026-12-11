@@ -2,6 +2,13 @@
 
 Records of what was checked for each release. They are not a validation of the model for operational or medical use.
 
+## v0.4.0 probabilistic search (11 December 2026)
+
+- 35 tests in `src/model/sar/sar.test.ts`: lateral range curve integrates to W; no end caps; grid mass conservation and outside bucket; elliptical orientation; variance growth 2 D t under diffusion; Bayes identity (posterior is prior times miss probability, removed mass equals the sum of prior times pod); pattern geometry; fuel and reserve accounting; allocation properties (strips do not overlap, weighted strips hold similar mass); information separation; reproducibility; common random numbers across strategies.
+- Calibration: with a fixed plan and no re-planning, the planner's predicted success equals the observed detection rate over 300 replications (hiker: 0.457 observed, 0.485 predicted; liferaft: 0.777 observed, 0.767 predicted; test tolerance 3.5 standard errors).
+- Moving-target consistency: the propagated belief centre agrees with the mean of 400 sampled targets within 2.5 km.
+- Not verified: the sweep widths and condition factors are assumptions, not published values; no comparison with an external search-planning tool.
+
 ## v0.3.0 regional engine (11 December 2026)
 
 - 152 automated tests pass: great-circle, wrapping, projection and area reference checks (`src/model/geo.test.ts`); 44 regional tests for fuel accounting, feasibility, conservation of persons, resource exclusivity, dispatch policies, aborts, reproducibility, arrival processes, environment, statistics and import/migration.

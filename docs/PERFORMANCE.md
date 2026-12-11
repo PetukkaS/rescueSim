@@ -88,3 +88,17 @@ Sandbox container, Node 22.23.5, single thread, median of three. Not the machine
 | Finland, 7 days, one replication | 1,276 ms |
 
 Retaining 30 compact digests of 24 h runs grew the heap by about 11 MB. Traces are only recorded for the single replayed run and are capped at 40,000 segments.
+
+## Search engine (v0.4.0, `bench/sar.test.ts`)
+
+Same sandbox as the regional table. One search with the target never found, so the run lasts the whole horizon.
+
+| Case | Time |
+|---|---|
+| Hiker, 64 by 64 grid, 2 aircraft, 5 h | 45 ms |
+| Liferaft, 64 by 64 grid, 2 aircraft, 5 h | 18 ms |
+| Missing vessel, 70 by 70 grid, 4 aircraft, 8 h, trace recorded | 37 ms |
+| Large: 96 by 96 grid, 12 aircraft, 24 h | 93 ms |
+| 100 replications, missing vessel, greedy benefit | 1.25 s |
+
+A run that finds the target stops early, so typical runs are faster. Memory was not measured.

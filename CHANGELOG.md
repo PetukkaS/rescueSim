@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0: Probabilistic search and rescue
+
+- Search and rescue workspace (`src/model/sar`, `src/sar`): unknown target, last known position, Gaussian, elliptical or uniform prior, probability grid in a local equal-spacing projection with an explicit outside-the-region bucket.
+- Hidden truth and planner information are separated: planners receive a `Belief` only; the true target is private to the run loop and revealed in the UI only on request after a run.
+- Target motion: stationary, random walk, constant velocity, wind leeway, current, combined. The planner can be given a different (wrong) motion model.
+- Probability propagation for moving targets: whole-cell drift shifts and Gaussian diffusion with exact mass conservation.
+- Detection model: lateral range curve with effective sweep width, visibility, daylight, altitude, sea-state factors; one seeded draw per flown piece; Bayesian update after unsuccessful search.
+- Patterns: parallel track, creeping line, expanding square, sector, user waypoints. Fuel-accounted sorties with reserve, return, refuel and re-launch.
+- Four multi-aircraft allocation strategies: equal partition, highest probability first, probability-weighted sectors, greedy expected benefit. Strategy comparison over replications with common random numbers.
+- Three scenarios (lost hiker, drifting liferaft, missing vessel case study) and a guided case study.
+- 35 new tests, including a calibration test: with a fixed plan the planner's predicted success equals the observed detection rate.
+
+
 ## 0.3.0: Regional rescue and aircraft mission modelling
 
 The earlier 0.3.0 pre-release (hazard layers, Cascadia case) is folded into this release. Its entries follow below.
