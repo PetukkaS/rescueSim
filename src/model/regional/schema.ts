@@ -36,6 +36,39 @@ export function migrate(raw: unknown, revision: number): RegionalScenario {
   return s as RegionalScenario
 }
 
+const KINDS = ['measured', 'forecast', 'reanalysis', 'synthetic']
+const GRID_CELLS_MAX = 250_000
+/** Structural checks of the gridded fields, terrain, polygons and routing settings. Returns the first problem per item. */
+export function environmentIssues(env: RegionalScenario['environment']): string[] {
+  const out: string[] = []
+  const box = (b: { south: number; north: number; west: number; east: number } | undefined) => !!b && b.south < b.north && b.west < b.east && Math.abs(b.south) <= 90 && Math.abs(b.north) <= 90
+  let cells = 0
+  for (const f of env.fields ?? []) {
+    if (!box(f.bounds)) out.push('Field ' + f.id + ' needs ordered bounds.')
+    else if (!(f.nx >= 1 && f.ny >= 1 && Number.isInteger(f.nx) && Number.isInteger(f.ny))) out.push('Field ' + f.id + ' needs integer nx and ny of at least 1.')
+    else {
+      cells += f.nx * f.ny * Math.max(1, f.frames.length)
+      if (!KINDS.includes(f.source?.kind)) out.push('Field ' + f.id + ' must say whether its data are measured, forecast, reanalysis or synthetic.')
+      if (!f.frames.length) out.push('Field ' + f.id + ' has no frames.')
+      f.frames.forEach((fr, i) => {
+        if (i > 0 && !(fr.minute > f.frames[i - 1].minute)) out.push('Field ' + f.id + ' frames must be in increasing time order.')
+        for (const [name, v] of Object.entries(fr.values)) if (!Array.isArray(v) || v.length !== f.nx * f.ny || v.some(x => !Number.isFinite(x))) out.push('Field ' + f.id + ' variable ' + name + ' must hold nx*ny finite numbers.')
+      })
+    }
+  }
+  if (env.terrain) {
+    if (!box(env.terrain.bounds) || env.terrain.metres.length !== env.terrain.nx * env.terrain.ny) out.push('The terrain grid needs ordered bounds and nx*ny values.')
+    cells += env.terrain.metres.length
+  }
+  if (cells > GRID_CELLS_MAX) out.push('Gridded environment data exceed ' + GRID_CELLS_MAX + ' values; reduce the resolution or number of frames.')
+  for (const z of env.exclusions ?? []) {
+    if (z.polygon && z.polygon.length < 3) out.push('Exclusion ' + z.id + ' needs at least three polygon points.')
+    if (!z.polygon && !(z.radiusKm > 0)) out.push('Exclusion ' + z.id + ' needs a positive radius.')
+  }
+  if (env.routing && !(env.routing.marginKm >= 0)) out.push('The routing margin cannot be negative.')
+  return out
+}
+
 export function validate(scenario: RegionalScenario): RegionalScenario {
   const fail = (text: string): never => { throw new Error(text) }
   if (!scenario.name || typeof scenario.name !== 'string') fail('The scenario needs a name.')
@@ -45,6 +78,7 @@ export function validate(scenario: RegionalScenario): RegionalScenario {
   if (scenario.incidents.length > L.incidents) fail('At most ' + L.incidents + ' scheduled incidents are supported.')
   if (!(scenario.horizonMinutes > 0) || scenario.horizonMinutes > L.horizonMinutes) fail('The horizon must be between 1 minute and ' + L.horizonMinutes / 1440 + ' days.')
   if (!Number.isFinite(Date.parse(scenario.environment.epoch))) fail('The environment epoch must be an ISO 8601 date.')
+  environmentIssues(scenario.environment).forEach(issue => fail(issue))
   if (!DISPATCH_POLICIES.includes(scenario.dispatch.policy)) fail('Unknown dispatch policy ' + scenario.dispatch.policy + '.')
   const ids = new Set<string>()
   for (const site of scenario.sites) {

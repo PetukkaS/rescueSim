@@ -17,7 +17,7 @@ import { rng, seedFor } from '../scenario'
 import type { Point } from '../scenario'
 import type { AircraftType } from './aircraft'
 import { makeEnvironment } from './environment'
-import { GROUND_PHASES, FLIGHT_PHASES, REASON_TEXT, leg, planSortie, weatherReason } from './plan'
+import { GROUND_PHASES, FLIGHT_PHASES, REASON_TEXT, flownLeg, leg, planSortie, weatherReason } from './plan'
 import type { Phase, PlanContext, Reason, SortiePlan, Step } from './plan'
 import type { Crew, DispatchConfig, Incident, RegionalScenario, Site } from './types'
 
@@ -261,14 +261,14 @@ export function simulate(scn: RegionalScenario, options: { record?: boolean; inc
     const flying = step.distanceKm > 0
     if (flying) {
       // Execution uses the weather at the actual time, which may differ from the planning weather.
-      const actual = leg(ctxAt(t), a.type, step.from, step.to, t, false, stepKnots(a, step))
+      const actual = flownLeg(ctxAt(t), a.type, step.from, step.to, t, stepKnots(a, step))
       if (Number.isFinite(actual.minutes)) { minutes = actual.minutes; burn = actual.burn }
       if (a.fuel - burn < a.type.reserveKg - 1e-9 && mission.label !== 'emergency') { return fuelShortfall(a, t) }
     } else if (step.phase === 'landing' && step.incident) {
       const incident = inc.find(i => i.inc.id === step.incident)!
       const w = env.weather(incident.inc, t)
       const hoist = !incident.inc.landing || !a.type.canLand
-      const reason = weatherReason(a.type, w, env.daylight(incident.inc, t), env.icing(w), hoist)
+      const reason = weatherReason(a.type, w, env.daylight(incident.inc, t), env.icingRisk(w), hoist, { elevationM: env.elevationM(incident.inc) })
       if (reason) return abort(a, t)
       if (incident.outcome.firstArrival === null) incident.outcome.firstArrival = t - incident.inc.minute
     }
@@ -388,7 +388,7 @@ export function simulate(scn: RegionalScenario, options: { record?: boolean; inc
     for (const { s } of options) {
       const l = leg(ctxAt(t), a.type, a.pos, s, t)
       if (Number.isFinite(l.minutes) && l.burn <= a.fuel) {
-        const steps: Step[] = [{ phase: 'diversion', from: a.pos, to: s, minutes: l.minutes, burnKg: l.burn, distanceKm: l.distance },
+        const steps: Step[] = [...l.steps.map(x => ({ ...x, phase: 'diversion' as const })),
           { phase: 'unloading', from: s, to: s, minutes: 5, burnKg: 0, distanceKm: 0, site: s.id, people: -a.onboard },
           { phase: 'refuelling', from: s, to: s, minutes: 20, burnKg: 0, distanceKm: 0, site: s.id, refuel: true },
           { phase: 'turnaround', from: s, to: s, minutes: a.type.turnaroundMinutes, burnKg: 0, distanceKm: 0, site: s.id }]
@@ -471,7 +471,7 @@ export function simulate(scn: RegionalScenario, options: { record?: boolean; inc
       if (count <= 0) { rejected.push({ aircraft: a.id, reason: 'capability' }); continue }
       const hoist = !target.inc.landing || !a.type.canLand
       const wBase = env.weather(site, t), wInc = env.weather(target.inc, t)
-      const reason = weatherReason(a.type, wBase, env.daylight(site, t), env.icing(wBase), false) ?? weatherReason(a.type, wInc, env.daylight(target.inc, t), env.icing(wInc), hoist)
+      const reason = weatherReason(a.type, wBase, env.daylight(site, t), env.icingRisk(wBase), false) ?? weatherReason(a.type, wInc, env.daylight(target.inc, t), env.icingRisk(wInc), hoist, { elevationM: env.elevationM(target.inc) })
       if (reason) { rejected.push({ aircraft: a.id, reason }); continue }
       const key = a.site + '|' + a.type.id + '|' + Math.round(a.fuel) + '|' + count
       let result = cache.get(key)
@@ -509,7 +509,7 @@ export function simulate(scn: RegionalScenario, options: { record?: boolean; inc
         if (count <= 0) continue
         if (other.inc.region !== target.inc.region && !cfg.mutualAssistance) continue
         const w = env.weather(other.inc, t)
-        if (weatherReason(chosen.a.type, w, env.daylight(other.inc, t), env.icing(w), !other.inc.landing || !chosen.a.type.canLand)) continue
+        if (weatherReason(chosen.a.type, w, env.daylight(other.inc, t), env.icingRisk(w), !other.inc.landing || !chosen.a.type.canLand, { elevationM: env.elevationM(other.inc) })) continue
         const extra = planSortie(ctx, { profile: chosen.a.type, at: siteById.get(chosen.a.site)!, atSite: chosen.a.site, fuelKg: chosen.a.fuel, homeBase: chosen.a.home,
           pickups: [...pickups, { incident: other, count }].map(p => ({ incident: p.incident.inc, count: p.count })), destinations: sites.filter(s => s.reception) })
         if ('plan' in extra && extra.plan.ready - plan.ready <= cfg.maxDetourMinutes && (!bestExtra || extra.plan.ready < bestExtra.plan.ready)) bestExtra = { target: other, count, plan: extra.plan }

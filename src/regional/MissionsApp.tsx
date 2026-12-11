@@ -1,4 +1,6 @@
 /** Regional missions workspace: fleet, environment and incidents in; mission timelines, coverage layers and replicated statistics out. */
+import { envLayer, exclusionPaths, ENV_LAYER_LABEL } from './envLayers'
+import type { EnvLayer } from './envLayers'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Frame from '../ui/Frame'
@@ -57,6 +59,7 @@ export default function MissionsApp({ workspace, onWorkspace, view, onView, narr
   const [error, setError] = useState('')
   const [toggles, setToggles] = useState<MapToggles>({ sites: true, incidents: true, aircraft: true, paths: true, zones: true, basemap: true, grid: true })
   const [coverage, setCoverage] = useState<CoverageKind | 'off'>('off')
+  const [envLayerId, setEnvLayerId] = useState<EnvLayer>('off')
   const [grid, setGrid] = useState<CoverageGridResult | null>(null)
   const [addMode, setAddMode] = useState(false)
   const [selected, setSelected] = useState<Selection | null>(null)
@@ -120,9 +123,10 @@ export default function MissionsApp({ workspace, onWorkspace, view, onView, narr
     color: i => { const v = grid.cells[i]; if (Number.isNaN(v)) return null; const f = Math.min(5, Math.floor(v / Math.max(1, grid.minutes) * 5 / 1.0001)); return ramp[Math.max(0, Math.min(5, 5 - f))] } } : null
 
   const circles: MapCircle[] = [...(scn.environment.zones ?? []).map(z => ({ lat: z.lat, lon: z.lon, radiusKm: z.radiusKm, color: '#e07b00', label: z.name + ' (weather zone)' })),
-    ...(scn.environment.exclusions ?? []).map(z => ({ lat: z.lat, lon: z.lon, radiusKm: z.radiusKm, color: '#6a2f8f', label: z.name + ' (exclusion, ' + z.reason + ')' }))]
-  const layers: MapLayers = useMemo(() => ({ sites: siteLayer(scn, t), incidents: incidentLayer(scn, result, t), aircraft: aircraftLayer(scn, fleet), paths: pathLayer(result, t), grid: gridLayer, circles }),
-    [scn, result, fleet, gridLayer, Math.round(t)])
+    ...(scn.environment.exclusions ?? []).filter(z => !z.polygon).map(z => ({ lat: z.lat, lon: z.lon, radiusKm: z.radiusKm, color: '#6a2f8f', label: z.name + ' (exclusion, ' + z.reason + ')' }))]
+  const envOut = useMemo(() => envLayer(scn, envLayerId, Math.round(t)), [scn, envLayerId, Math.round(t / 5)])
+  const layers: MapLayers = useMemo(() => ({ sites: siteLayer(scn, t), incidents: incidentLayer(scn, result, t), aircraft: aircraftLayer(scn, fleet), paths: [...pathLayer(result, t), ...exclusionPaths(scn, Math.round(t)), ...envOut.paths], grid: gridLayer, grid2: envOut.grid, circles }),
+    [scn, result, fleet, gridLayer, envOut, Math.round(t)])
 
   const rows: GanttRow[] = useMemo(() => result?.trace?.aircraft.map(a => ({ label: a.id, down: a.down, segments: a.segments.filter(s => s.phase !== 'standby').map(s => ({ start: s.start, end: s.end, phase: s.phase, title: segmentTitle(a, s) })) })) ?? [], [result])
   const single = useMemo(() => batch && batch.summaries.length === 1 ? batch.summaries[0] : null, [batch])
@@ -195,12 +199,14 @@ export default function MissionsApp({ workspace, onWorkspace, view, onView, narr
   const bottom = <div className="playback glass">
     <div className="playback-controls">
       <button disabled={!out} onClick={() => { if (t >= scn.horizonMinutes) setT(0); setPlaying(!playing) }}>{playing ? 'Pause' : 'Play'}</button>
-      <input type="range" aria-label="Time" min={0} max={scn.horizonMinutes} step={1} value={t} disabled={!out} onChange={e => { setT(+e.target.value); setPlaying(false) }} />
+      <input type="range" aria-label="Time" min={0} max={scn.horizonMinutes} step={1} value={t} disabled={!out && envLayerId === 'off'} onChange={e => { setT(+e.target.value); setPlaying(false) }} />
       <output>{hhmm(t)} · {clock(scn, t)}</output>
       <select aria-label="Playback speed" value={speed} onChange={e => setSpeed(+e.target.value)}>{[10, 30, 60, 120, 300].map(s => <option key={s} value={s}>{s} min/s</option>)}</select>
+      <select aria-label="Environment layer" value={envLayerId} onChange={e => setEnvLayerId(e.target.value as EnvLayer)}>{(Object.keys(ENV_LAYER_LABEL) as EnvLayer[]).map(k => <option key={k} value={k}>{ENV_LAYER_LABEL[k]}</option>)}</select>
       <select aria-label="Coverage layer" value={coverage} onChange={e => setCoverage(e.target.value as CoverageKind | 'off')}>{(Object.keys(COVERAGE_LABEL) as (CoverageKind | 'off')[]).map(k => <option key={k} value={k}>{k === 'off' ? 'Coverage layer: off' : COVERAGE_LABEL[k]}</option>)}</select>
       {(['sites', 'incidents', 'aircraft', 'paths', 'zones'] as const).map(k => <label key={k} className="check inline"><input type="checkbox" checked={toggles[k] !== false} onChange={e => setToggles({ ...toggles, [k]: e.target.checked })} />{k}</label>)}
     </div>
+    {envLayerId !== 'off' && envOut.legend && <p className="muted" role="note">{envOut.legend} Conditions at {hhmm(t)}{(scn.environment.fields ?? []).length ? ' · data: ' + scn.environment.fields!.map(f => f.name + ' (' + f.source.kind + ')').join(', ') : ' · user-defined synthetic conditions'}.</p>}
     {out && <label className="check inline"><input type="checkbox" checked={timeline} onChange={e => setTimeline(e.target.checked)} />timeline</label>}
     {out && timeline && <div className="gantt-pop glass"><Gantt rows={rows} horizon={scn.horizonMinutes} cursor={t} onSeek={m => { setT(m); setPlaying(false) }} /></div>}
   </div>

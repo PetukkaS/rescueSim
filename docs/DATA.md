@@ -57,3 +57,5 @@ Resulting grid: 17,987 inundated land cells, 47,575 residents in the grid and 31
 ## Thesis figure digitization
 
 [`scripts/benchmark/thesis-figures.json`](../scripts/benchmark/thesis-figures.json) holds 200 sampled values per panel of thesis Figure 3.2, read from the figure's colour scale. Only these numbers are in the repository; the thesis is not. Run `npm run benchmark:thesis` to compare them with the ported methods.
+
+Environmental (weather) data and their provenance are described in [ENVIRONMENT_DATA.md](ENVIRONMENT_DATA.md).

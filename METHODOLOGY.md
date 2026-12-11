@@ -239,3 +239,19 @@ Uses the regional engine of v0.3.0 with a demand model instead of a fixed incide
 **Pareto sets** are the non-dominated configurations among those evaluated on the chosen axes. They are not claimed to be the global front.
 
 **Costs** are assumed units. Nothing here assesses whether a site is usable.
+
+## Environment and flight feasibility (v0.7.0)
+
+**Fields.** Conditions at a point and time are built in order: uniform base, keyframes, linear gradients, gridded fields, then user zones. A `GridField` is a regular latitude-longitude grid with one or more time frames. Space is interpolated bilinearly, time linearly between frames, with the first and last frames held outside the range. Wind and current are stored as east and north components, so two opposing winds average to calm rather than to an arbitrary direction. A field does not apply outside its bounds. Each field states whether it is measured, forecast, reanalysis or synthetic (see docs/ENVIRONMENT_DATA.md).
+
+**Wind triangle.** For true airspeed V, ground track θ and wind of speed w from direction φ, the crosswind is c = w sin(φ − θ) (positive from the right) and the headwind h = w cos(φ − θ). The wind correction angle is asin(c / V) toward the wind; the ground speed is V cos(WCA) − h. If |c| ≥ V the track cannot be held and the leg is infeasible. A leg is costed at the wind at its midpoint at the time it is flown, so out and return legs differ. Fuel is the flight time at the cruise burn, optionally scaled by the degradation factor. These are simplified models, not certified performance.
+
+**Hard limits and degradation.** Hard limits (wind, visibility, ceiling, temperature range, crosswind, hoist wind, elevation, icing risk, transit sea state, night hoist, hoist sea state) refuse a sortie. Degradation (speed down 1.5% per mm/h of precipitation to a 15% cap; fuel flow up 0.3% per degree below zero to 10%, and up to 8% when the wind exceeds 70% of the limit) only costs time and fuel and is off unless enabled. All values are assumed.
+
+**Where limits apply.** Always at the base and the pickup. With "check along the route" also at samples every 25 km on each leg, and weather zones that bar an aircraft become obstacles for that aircraft's route.
+
+**Routing.** Exclusions are circles or simple polygons, optionally temporary. With route-around enabled, the shortest path in a local azimuthal equidistant projection through the visibility graph of the margin-inflated obstacles (circles as circumscribed 16-gons, polygon vertices moved along the mitre of their edge normals) is flown as straight sub-legs. An end point inside an obstacle, or no path, makes the mission infeasible with a stated reason. Routes are planning aids, not navigation products. Gridded restrictions (as opposed to zones) cause refusal, not detours.
+
+**Planning time.** A sortie is planned at the decision time but each leg uses conditions and site closures at the minute it will be flown (decision time plus the planned time to reach it). Execution uses the actual conditions when it flies each planned sub-leg; fuel shortfalls trigger the existing diversion logic.
+
+**Icing.** An illustrative index from 0 to 1 (see docs/ENVIRONMENT_DATA.md). No ice accretion or aerodynamic model is implemented.

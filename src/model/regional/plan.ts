@@ -11,7 +11,8 @@
  * crossing an exclusion zone is rejected, not re-routed.
  */
 import type { Point } from '../scenario'
-import { bearing, distanceKm, groundSpeed, interpolate, KNOT_KMH } from '../geo'
+import { bearing, distanceKm, interpolate, KNOT_KMH } from '../geo'
+import { degradation, windTriangle } from './performance'
 import type { AircraftType } from './aircraft'
 import type { EnvironmentProvider, Weather } from './environment'
 import type { Incident, Site } from './types'
@@ -86,56 +87,124 @@ const HANDLING = 5
 const STARTUP_MIN = 2
 const key = (value: number, bucket: number) => Math.round(value / bucket)
 
-type Leg = { minutes: number; burn: number; distance: number; reason?: Reason }
-/** One straight leg in the wind at `minute`. Approach speed applies to the last APPROACH_KM when `approach` is set. */
-export function leg(ctx: PlanContext, profile: AircraftType, a: Point, b: Point, minute: number, approach = false, knots = profile.cruiseKnots): Leg {
-  const distance = distanceKm(a, b)
-  if (distance < 1e-6) return { minutes: 0, burn: 0, distance: 0 }
-  if (ctx.env.blocked(a, b)) return { minutes: Infinity, burn: Infinity, distance, reason: 'terrain' }
-  const mid = { lat: (a.lat + b.lat) / 2, lon: Math.abs(a.lon - b.lon) > 180 ? a.lon : (a.lon + b.lon) / 2 }
+type Leg = { minutes: number; burn: number; distance: number; reason?: Reason; steps: Step[]; detour?: boolean }
+const NO_LEG = (distance: number, reason: Reason): Leg => ({ minutes: Infinity, burn: Infinity, distance, reason, steps: [] })
+
+/** One straight, clear sub-leg at `knots` true airspeed in the wind at `minute`. */
+function subStep(ctx: PlanContext, profile: AircraftType, from: Point, to: Point, minute: number, phase: Phase, knots: number, known?: number): Step | { reason: Reason } {
+  const distance = known ?? distanceKm(from, to)
+  const mid = { lat: (from.lat + to.lat) / 2, lon: Math.abs(from.lon - to.lon) > 180 ? from.lon : (from.lon + to.lon) / 2 }
   const w = ctx.env.weather(mid, minute)
-  const track = bearing(a, b)
-  const fast = groundSpeed(knots, track, w.windFromDeg, w.windKnots)
-  if (fast < 5) return { minutes: Infinity, burn: Infinity, distance, reason: 'weather' }
-  let minutes: number
-  if (approach && distance > APPROACH_KM) {
-    const slow = groundSpeed(profile.approachKnots, track, w.windFromDeg, w.windKnots)
-    minutes = (distance - APPROACH_KM) / (fast * KNOT_KMH) * 60 + (slow < 5 ? Infinity : APPROACH_KM / (slow * KNOT_KMH) * 60)
-  } else if (approach) {
-    const slow = groundSpeed(profile.approachKnots, track, w.windFromDeg, w.windKnots)
-    minutes = slow < 5 ? Infinity : distance / (slow * KNOT_KMH) * 60
-  } else minutes = distance / (fast * KNOT_KMH) * 60
-  return { minutes, burn: minutes / 60 * profile.burn.cruise, distance }
+  const track = bearing(from, to)
+  const wt = windTriangle(knots, track, w.windFromDeg, w.windKnots)
+  if (!wt.feasible || wt.groundKnots < 5) return { reason: 'weather' }
+  if (ctx.env.enRouteLimits) {
+    const n = Math.max(1, Math.ceil(distance / 25))
+    for (let k = 0; k <= n; k++) {
+      const p = k === 0 ? from : k === n ? to : interpolate(from, to, k / n)
+      const wp = ctx.env.weather(p, minute)
+      const reason = weatherReason(profile, wp, 1, ctx.env.icingRisk(wp), false, { trackDeg: track, transit: true })
+      if (reason) return { reason }
+    }
+  }
+  const d = ctx.env.degrade ? degradation(profile, w) : { speedFactor: 1, burnFactor: 1 }
+  const minutes = distance / (wt.groundKnots * d.speedFactor * KNOT_KMH) * 60
+  return { phase, from, to, minutes, burnKg: minutes / 60 * profile.burn.cruise * d.burnFactor, distanceKm: distance }
+}
+
+/** Weather zones this aircraft may not enter at `minute`, as avoidance circles (only with envelope checks along the route). */
+function restrictedZones(ctx: PlanContext, profile: AircraftType, minute: number) {
+  if (!ctx.env.enRouteLimits) return []
+  const out: { id: string; lat: number; lon: number; radiusKm: number }[] = []
+  for (const zone of ctx.env.activeZones(minute)) {
+    const w = { ...ctx.env.weather(zone, minute), ...zone.patch }
+    if (weatherReason(profile, w, 1, ctx.env.icingRisk(w), false, { transit: true })) out.push({ id: 'zone:' + zone.id, lat: zone.lat, lon: zone.lon, radiusKm: zone.radiusKm })
+  }
+  return out
+}
+
+function polylineSteps(ctx: PlanContext, profile: AircraftType, path: Point[], minute: number, phase: Phase, approach: boolean, knots: number, known?: number): Step[] | { reason: Reason } {
+  if (!approach && path.length === 2) { const r = subStep(ctx, profile, path[0], path[1], minute, phase, knots, known); return 'reason' in r ? r : [r] }
+  // With an approach, the last APPROACH_KM of the route is flown at approach speed.
+  const pieces: { from: Point; to: Point; phase: Phase; knots: number }[] = []
+  let remainingApproach = approach ? APPROACH_KM : 0
+  const segs: { from: Point; to: Point; phase: Phase; knots: number }[][] = []
+  for (let i = path.length - 1; i > 0; i--) {
+    const from = path[i - 1], to = path[i]
+    if (remainingApproach <= 0) { segs.push([{ from, to, phase, knots }]); continue }
+    const len = distanceKm(from, to)
+    if (len <= remainingApproach + 1e-9) { segs.push([{ from, to, phase: 'approach', knots: profile.approachKnots }]); remainingApproach -= len; continue }
+    const cut = interpolate(from, to, (len - remainingApproach) / len)
+    segs.push([{ from, to: cut, phase, knots }, { from: cut, to, phase: 'approach', knots: profile.approachKnots }])
+    remainingApproach = 0
+  }
+  for (const group of segs.reverse()) pieces.push(...group)
+  const steps: Step[] = []
+  for (const piece of pieces) {
+    const r = subStep(ctx, profile, piece.from, piece.to, minute, piece.phase, piece.knots)
+    if ('reason' in r) return r
+    steps.push(r)
+  }
+  return steps
+}
+
+/** Route and flown steps for one leg. Leg minutes and fuel are the sums over its straight sub-legs. */
+export function flightLeg(ctx: PlanContext, profile: AircraftType, a: Point, b: Point, minute: number, phase: Phase, approach: boolean, knots = profile.cruiseKnots): Leg {
+  const distance = distanceKm(a, b)
+  if (distance < 1e-6) return { minutes: 0, burn: 0, distance: 0, steps: [] }
+  const zones = restrictedZones(ctx, profile, minute)
+  let path: Point[] = [a, b]
+  let detour = false
+  if (ctx.env.routing.detours) {
+    const r = ctx.env.route(a, b, minute, { extra: zones })
+    if (!r.path) return NO_LEG(distance, 'terrain')
+    path = r.path; detour = r.detour
+  } else if (ctx.env.blocked(a, b, minute)) return NO_LEG(distance, 'terrain')
+  const steps = polylineSteps(ctx, profile, path, minute, phase, approach, knots, path.length === 2 ? distance : undefined)
+  if ('reason' in steps) return NO_LEG(distance, steps.reason)
+  let minutes = 0, burn = 0, km = 0
+  for (const step of steps) { minutes += step.minutes; burn += step.burnKg; km += step.distanceKm }
+  return { minutes, burn, distance: km, steps, detour }
+}
+/**
+ * A planned straight sub-leg flown as planned, in the wind at `minute`: no routing. Execution uses this so that a leg that was a valid
+ * edge of a computed route is not re-routed in a different projection and costed differently from the plan.
+ */
+export function flownLeg(ctx: PlanContext, profile: AircraftType, a: Point, b: Point, minute: number, knots: number): Leg {
+  const distance = distanceKm(a, b)
+  if (distance < 1e-6) return { minutes: 0, burn: 0, distance: 0, steps: [] }
+  const steps = polylineSteps(ctx, profile, [a, b], minute, 'outbound', false, knots, distance)
+  if ('reason' in steps) return NO_LEG(distance, steps.reason)
+  return { minutes: steps[0].minutes, burn: steps[0].burnKg, distance, steps }
+}
+/** One leg in the wind at `minute`, for callers that need only time and fuel. Approach speed applies to the last APPROACH_KM when `approach` is set. */
+export function leg(ctx: PlanContext, profile: AircraftType, a: Point, b: Point, minute: number, approach = false, knots = profile.cruiseKnots): Leg {
+  return flightLeg(ctx, profile, a, b, minute, 'outbound', approach, knots)
 }
 
 export type LegSteps = { steps: Step[]; minutes: number; burn: number; distance: number; reason?: Reason }
 /** A transit leg as steps. With `approach`, the last APPROACH_KM is a separate, slower approach step. */
 export function legSteps(ctx: PlanContext, profile: AircraftType, a: Point, b: Point, minute: number, phase: Phase, approach: boolean): LegSteps {
-  const distance = distanceKm(a, b)
-  if (distance < 1e-6) return { steps: [], minutes: 0, burn: 0, distance: 0 }
-  const make = (from: Point, to: Point, p: Phase, knots: number): Step | { reason: Reason } => {
-    const l = leg(ctx, profile, from, to, minute, false, knots)
-    if (l.reason || !Number.isFinite(l.minutes)) return { reason: l.reason ?? 'weather' }
-    return { phase: p, from, to, minutes: l.minutes, burnKg: l.burn, distanceKm: l.distance }
-  }
-  const parts: (Step | { reason: Reason })[] = []
-  if (approach && distance > APPROACH_KM) {
-    const p = interpolate(a, b, (distance - APPROACH_KM) / distance)
-    parts.push(make(a, p, phase, profile.cruiseKnots), make(p, b, 'approach', profile.approachKnots))
-  } else if (approach) parts.push(make(a, b, 'approach', profile.approachKnots))
-  else parts.push(make(a, b, phase, profile.cruiseKnots))
-  const bad = parts.find(part => 'reason' in part) as { reason: Reason } | undefined
-  if (bad) return { steps: [], minutes: Infinity, burn: Infinity, distance, reason: bad.reason }
-  const steps = parts as Step[]
-  return { steps, minutes: steps.reduce((t, x) => t + x.minutes, 0), burn: steps.reduce((t, x) => t + x.burnKg, 0), distance }
+  const l = flightLeg(ctx, profile, a, b, minute, phase, approach)
+  if (l.reason) return { steps: [], minutes: Infinity, burn: Infinity, distance: l.distance, reason: l.reason }
+  return { steps: l.steps, minutes: l.minutes, burn: l.burn, distance: l.distance }
 }
 
-export function weatherReason(profile: AircraftType, w: Weather, daylight: number, icing: boolean, hoist: boolean): Reason | null {
+export interface ReasonContext { elevationM?: number; trackDeg?: number; transit?: boolean }
+/** Hard envelope check of one condition set. `icing` is the 0..1 risk index (a boolean means 1 or 0). */
+export function weatherReason(profile: AircraftType, w: Weather, daylight: number, icing: boolean | number, hoist: boolean, ctx: ReasonContext = {}): Reason | null {
   const l = profile.limits
   if (w.windKnots > l.maxWindKnots || w.visibilityKm < l.minVisibilityKm || w.ceilingFt < l.minCeilingFt) return 'weather'
-  if (icing && !l.icingCapable) return 'weather'
+  const risk = typeof icing === 'boolean' ? (icing ? 1 : 0) : icing
+  if (risk > (l.maxIcingRisk ?? (l.icingCapable ? 1 : 0)) + 1e-9) return 'weather'
+  if (l.minTemperatureC !== undefined && w.temperatureC < l.minTemperatureC) return 'weather'
+  if (l.maxTemperatureC !== undefined && w.temperatureC > l.maxTemperatureC) return 'weather'
+  if (ctx.trackDeg !== undefined && l.maxCrosswindKnots !== undefined && Math.abs(windTriangle(profile.cruiseKnots, ctx.trackDeg, w.windFromDeg, w.windKnots).crosswindKnots) > l.maxCrosswindKnots) return 'weather'
+  if (ctx.transit && l.maxSeaStateTransit !== undefined && w.seaState > l.maxSeaStateTransit) return 'weather'
+  if (ctx.elevationM !== undefined && l.maxElevationM !== undefined && ctx.elevationM > l.maxElevationM) return 'terrain'
   if (hoist && daylight < .5 && !l.nightHoist) return 'weather'
   if (hoist && w.seaState > l.maxSeaState) return 'weather'
+  if (hoist && l.maxHoistWindKnots !== undefined && w.windKnots > l.maxHoistWindKnots) return 'weather'
   return null
 }
 
@@ -200,7 +269,8 @@ export type Option = { steps: Step[]; minutes: number; fuel: number; air: number
  * Pareto set of (minutes, arrival fuel): at most three options. The last leg can include a separate approach step.
  */
 function routeOptions(ctx: PlanContext, profile: AircraftType, from: Point, to: Point, state: State, phase: Phase, approach: boolean,
-  fuelSites: Site[], graph: Graph, skipSite?: string): Option[] {
+  fuelSites: Site[], _unused: Graph | undefined, skipSite?: string): Option[] {
+  const graph = graphFor(ctx, profile, fuelSites, fuelSites.map(site => site.id).join(','))
   const options: Option[] = []
   let failure: Reason = 'fuel-range'
   const usable = (fuel: number) => fuel - profile.reserveKg
@@ -238,13 +308,13 @@ function routeOptions(ctx: PlanContext, profile: AircraftType, from: Point, to: 
       const site = fuelSites[i]
       steps.push({ phase: 'refuelling', from: site, to: site, minutes: arrivalBurn / profile.refuelKgPerMinute + HANDLING, burnKg: 0, distanceKm: 0, site: site.id, refuel: true })
     }
-    steps.push({ phase, from, to: fuelSites[best.start.node], minutes: best.start.l.minutes, burnKg: best.start.l.burn, distanceKm: best.start.l.distance })
+    steps.push(...best.start.l.steps.map(x => ({ ...x, phase })))
     stop(best.start.node, profile.fuelKg - state.fuel + best.start.l.burn)
     let at = best.start.node
     while (at !== end.node) {
       const hop = graph.next[at * n + end.node]
       const l = leg(ctx, profile, fuelSites[at], fuelSites[hop], ctx.minute)
-      steps.push({ phase, from: fuelSites[at], to: fuelSites[hop], minutes: l.minutes, burnKg: l.burn, distanceKm: l.distance })
+      steps.push(...l.steps.map(x => ({ ...x, phase })))
       stop(hop, l.burn)
       at = hop
     }
@@ -279,6 +349,8 @@ export interface PlanRequest {
   relabel?: Phase
 }
 
+/** Context for legs flown `offset` minutes after the decision: conditions, closures and the routing graph follow that later time. */
+const later = (ctx: PlanContext, offset: number): PlanContext => offset < 1 ? ctx : { ...ctx, minute: ctx.minute + offset }
 const sum = (steps: Step[]) => steps.reduce((total, step) => total + step.minutes, 0)
 const RANK: Reason[] = ['terrain', 'weather', 'endurance', 'fuel-range', 'no-destination', 'no-return']
 const worse = (a: Reason | null, b: Reason | undefined) => b && (!a || RANK.indexOf(b) > RANK.indexOf(a)) ? b : a
@@ -293,7 +365,6 @@ function finalize(request: PlanRequest, plan: SortiePlan): SortiePlan {
 export function planSortie(ctx: PlanContext, request: PlanRequest): PlanResult {
   const { profile } = request
   const fuelSites = ctx.sites.filter(site => site.refuel)
-  const graph = graphFor(ctx, profile, fuelSites, fuelSites.map(site => site.id).join(','))
   const returnBases = ctx.sites.filter(site => site.base && site.refuel && ctx.isOpen(site, ctx.minute))
   const prep: Step[] = request.noPrep ? [] : [{ phase: 'prep', from: request.at, to: request.at, minutes: profile.prepMinutes, burnKg: 0, distanceKm: 0, site: request.atSite },
     { phase: 'prep', from: request.at, to: request.at, minutes: STARTUP_MIN, burnKg: STARTUP_MIN / 60 * profile.burn.ground, distanceKm: 0 }]
@@ -302,7 +373,7 @@ export function planSortie(ctx: PlanContext, request: PlanRequest): PlanResult {
 
   if (request.repositionTo) {
     const target = request.repositionTo
-    const o = routeOptions(ctx, profile, request.at, target, { fuel: startFuel, air: 0 }, 'reposition', false, fuelSites, graph, request.atSite)[0]
+    const o = routeOptions(later(ctx, sum(prep)), profile, request.at, target, { fuel: startFuel, air: 0 }, 'reposition', false, fuelSites, undefined, request.atSite)[0]
     if (o.reason) return { reason: o.reason }
     const steps = [...prep, ...o.steps]
     const total = [...steps, { phase: 'refuelling' as Phase, from: target, to: target, minutes: (profile.fuelKg - o.fuel) / profile.refuelKgPerMinute + HANDLING, burnKg: 0, distanceKm: 0, site: target.id, refuel: true },
@@ -317,7 +388,7 @@ export function planSortie(ctx: PlanContext, request: PlanRequest): PlanResult {
     const hoist = !pickup.incident.landing || !profile.canLand
     const next: Partial_[] = []
     for (const state of beam) {
-      const options = routeOptions(ctx, profile, state.at, pickup.incident, { fuel: state.fuel, air: state.air }, 'outbound', true, fuelSites, graph,
+      const options = routeOptions(later(ctx, state.time), profile, state.at, pickup.incident, { fuel: state.fuel, air: state.air }, 'outbound', true, fuelSites, undefined,
         state.steps.length <= prep.length ? request.atSite : undefined)
       for (const option of options) {
         if (option.reason) { failure = worse(failure, option.reason); continue }
@@ -353,7 +424,7 @@ export function planSortie(ctx: PlanContext, request: PlanRequest): PlanResult {
   const deliveries: Delivery[] = []
   for (const state of beam) {
     for (const destination of destinations) {
-      const evacuations = destination ? routeOptions(ctx, profile, state.at, destination, { fuel: state.fuel, air: state.air }, 'evacuation', false, fuelSites, graph)
+      const evacuations = destination ? routeOptions(later(ctx, state.time), profile, state.at, destination, { fuel: state.fuel, air: state.air }, 'evacuation', false, fuelSites, undefined)
         : [{ steps: [] as Step[], minutes: 0, fuel: state.fuel, air: state.air } as Option]
       for (const option of evacuations) {
         if (option.reason) { failure = worse(failure, 'no-destination'); continue }
@@ -380,7 +451,7 @@ export function planSortie(ctx: PlanContext, request: PlanRequest): PlanResult {
       const home = base.id === request.homeBase
       const same = destination?.id === base.id
       const returns: Option[] = same ? [{ steps: [], minutes: 0, fuel: fuelAfter, air: 0 }]
-        : routeOptions(ctx, profile, origin, base, { fuel: fuelAfter, air: destination ? 0 : state.air }, 'return', false, fuelSites, graph, destination?.id ?? (state.steps.length <= prep.length ? request.atSite : undefined))
+        : routeOptions(later(ctx, deliveryTime), profile, origin, base, { fuel: fuelAfter, air: destination ? 0 : state.air }, 'return', false, fuelSites, undefined, destination?.id ?? (state.steps.length <= prep.length ? request.atSite : undefined))
       for (const back of returns) {
         if (back.reason) { failure = worse(failure, 'no-return'); continue }
         const refuelMinutes = Math.max(0, profile.fuelKg - back.fuel) / profile.refuelKgPerMinute + HANDLING

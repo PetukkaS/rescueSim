@@ -1,4 +1,7 @@
 /** Scenario editors for the regional missions mode. Every edit returns a new scenario; results are cleared by the caller. */
+import { useState } from 'react'
+import type { GridField } from '../model/regional/environment'
+import { environmentIssues } from '../model/regional/schema'
 import { AIRCRAFT_LIBRARY, profileIssues } from '../model/regional/aircraft'
 import type { AircraftType } from '../model/regional/aircraft'
 import { REGIONAL_SCENARIOS, REGIONAL_TITLES } from '../model/regional/scenarios'
@@ -18,9 +21,10 @@ export const POLICY_HELP: Record<DispatchPolicyId, string> = {
   'capability-aware': 'Among aircraft arriving within 10 minutes of the fastest, picks the smallest sufficient one, keeping large or hoist-equipped aircraft free.',
   'coverage-preserving': 'Priority order, with a 15 minute penalty for taking the last idle aircraft from a base. With repositioning on, idle aircraft move to empty bases.',
 }
-const GALLERY: RegionalId[] = ['baltic', 'wilderness', 'finland', 'cascadia-expanded', 'cascadia-flooded']
+const GALLERY: RegionalId[] = ['baltic', 'baltic-environment', 'wilderness', 'finland', 'cascadia-expanded', 'cascadia-flooded']
 const GLANCE: Record<RegionalId, string> = {
   baltic: '12 aircraft of 7 types, 3 countries, 8 incidents, 158 persons, hoist, fog and wind.',
+  'baltic-environment': 'The same, with a moving synthetic gale field, an icing region, a restricted polygon and detour routing.',
   wilderness: '9 aircraft, dispersed requests over 1000 km, sparse fuel, winter light and storm.',
   finland: '12 aircraft, 10 bases, 10 hospitals, population-weighted demand. Used for the operations mode too.',
   'cascadia-expanded': '13 aircraft, 9 coastal groups of 60–300 persons, tight deadlines.',
@@ -123,8 +127,29 @@ export function IncidentsTab({ s, set, addMode, setAddMode }: { s: RegionalScena
   </div>
 }
 
+/** Bundled real-data subsets, loaded on demand. All are labelled with their kind; none is mixed into a scenario silently. */
+const DATASETS: { file: string; label: string; region: string }[] = [
+  { file: 'baltic-gfs-20261201.json', label: 'NOAA GFS 1 Dec 2026 00Z, northern Baltic (forecast model output)', region: 'baltic' },
+  { file: 'cascadia-gfs-20261201.json', label: 'NOAA GFS 1 Dec 2026 00Z, Washington and Oregon coast (forecast model output)', region: 'cascadia' },
+]
 export function EnvironmentTab({ s, set }: { s: RegionalScenario; set: (s: RegionalScenario) => void }) {
   const b = s.environment.base
+  const [dataset, setDataset] = useState(DATASETS[0].file)
+  const [note, setNote] = useState('')
+  const loadData = async () => {
+    setNote('Loading…')
+    try {
+      const response = await fetch(import.meta.env.BASE_URL + 'data/env/' + dataset)
+      if (!response.ok) throw new Error('Could not load the dataset (' + response.status + ').')
+      const field = await response.json() as GridField
+      const next = { ...s, environment: { ...s.environment, fields: [field], epoch: field.source.issued ?? s.environment.epoch } }
+      const issues = environmentIssues(next.environment)
+      if (issues.length) throw new Error(issues[0])
+      const outside = [s.bounds.south, s.bounds.north].some(v => v < field.bounds.south || v > field.bounds.north) || s.bounds.west < field.bounds.west || s.bounds.east > field.bounds.east
+      set(next)
+      setNote('Loaded. Scenario start set to the dataset issue time.' + (outside ? ' The dataset covers only part of this scenario area; uniform conditions apply elsewhere.' : ''))
+    } catch (e) { setNote(e instanceof Error ? e.message : String(e)) }
+  }
   const edit = (change: Partial<typeof b>) => set({ ...s, environment: { ...s.environment, base: { ...b, ...change } } })
   return <div className="panel-stack">
     <p className="muted">Synthetic conditions. Wind enters ground speed through the wind triangle; limits are per aircraft profile. Keyframes and zones below are part of the scenario.</p>
@@ -137,6 +162,17 @@ export function EnvironmentTab({ s, set }: { s: RegionalScenario; set: (s: Regio
       <Numeric label="Sea state" value={b.seaState} onChange={seaState => edit({ seaState: Math.max(0, seaState) })} />
     </div>
     <label className="field">Scenario start (UTC, sets daylight and clock time)<input type="datetime-local" value={s.environment.epoch.slice(0, 16)} onChange={e => { if (e.target.value) set({ ...s, environment: { ...s.environment, epoch: e.target.value + ':00Z' } }) }} /></label>
+    <h4>Gridded environment data</h4>
+    {(s.environment.fields ?? []).length === 0 ? <p className="muted">None: conditions above are uniform or user-defined (synthetic).</p> : (s.environment.fields ?? []).map(f => <div key={f.id} className="assumption">
+      <strong>{f.name}</strong> <span className={'prov ' + (f.source.kind === 'synthetic' ? 'assumed' : 'edited')}>{f.source.kind}</span><br />
+      {f.source.provider} · {f.source.dataset} · {f.source.resolution ?? ''}<br />{f.source.note ?? ''}
+      <button onClick={() => set({ ...s, environment: { ...s.environment, fields: (s.environment.fields ?? []).filter(x => x.id !== f.id) } })}>Remove</button></div>)}
+    <label className="field">Bundled real-data subset<select aria-label="Bundled dataset" value={dataset} onChange={e => setDataset(e.target.value)}>{DATASETS.map(d => <option key={d.file} value={d.file}>{d.label}</option>)}</select></label>
+    <button onClick={loadData}>Load dataset</button>
+    {note && <p className="muted" role="status">{note}</p>}
+    <Check checked={s.environment.routing?.detours ?? false} onChange={detours => set({ ...s, environment: { ...s.environment, routing: { detours, marginKm: s.environment.routing?.marginKm ?? 5 } } })}>Route around exclusion zones (otherwise a crossing route is rejected)</Check>
+    <Check checked={s.environment.enRouteLimits ?? false} onChange={enRouteLimits => set({ ...s, environment: { ...s.environment, enRouteLimits } })}>Check aircraft limits along the route, not only at base and pickup</Check>
+    <Check checked={s.environment.degradation ?? false} onChange={degradation => set({ ...s, environment: { ...s.environment, degradation } })}>Apply performance degradation (precipitation, cold, strong wind)</Check>
     <h4>Weather zones</h4>
     {(s.environment.zones ?? []).length === 0 && <p className="muted">None.</p>}
     {(s.environment.zones ?? []).map((z, i) => <Check key={z.id} checked={true} onChange={() => set({ ...s, environment: { ...s.environment, zones: (s.environment.zones ?? []).filter((_, k) => k !== i) } })}>
@@ -144,7 +180,7 @@ export function EnvironmentTab({ s, set }: { s: RegionalScenario; set: (s: Regio
     <h4>Exclusion zones</h4>
     {(s.environment.exclusions ?? []).length === 0 && <p className="muted">None.</p>}
     {(s.environment.exclusions ?? []).map((z, i) => <Check key={z.id} checked={true} onChange={() => set({ ...s, environment: { ...s.environment, exclusions: (s.environment.exclusions ?? []).filter((_, k) => k !== i) } })}>{z.name} ({z.reason}), radius {z.radiusKm} km</Check>)}
-    <p className="muted">Routes that would cross an exclusion zone are rejected, not re-routed.</p>
+    <p className="muted">Routes are planning aids, not approved navigation products. Without route-around, a route crossing an exclusion zone is rejected.</p>
   </div>
 }
 

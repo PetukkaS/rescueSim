@@ -2,6 +2,16 @@
 
 Records of what was checked for each release. They are not a validation of the model for operational or medical use.
 
+## v0.7.0 environment and flight feasibility (11 December 2026)
+
+- Tests (`src/model/regional/environment.test.ts`, 21): wind triangle against analytic head, tail and cross cases and against the vector solution on a grid of tracks and winds; interpolation exact at nodes, bilinear and linear in time, vectors not angles; detour length against the analytic tangent-and-arc length (within 3%, never inside the circle); concave polygon; temporary exclusions; infeasible detour by fuel; icing limits by profile; en-route icing zone avoidance; envelope limits; document round trip; the bundled GFS files validate and interpolate to plausible values; a rising wind slows a later leg.
+- A defect found while building the demonstration: execution re-routed each planned sub-leg in a different local projection, so a valid route edge could cost more than planned. Fixed by flying planned sub-legs directly (`flownLeg`). The same run exposed that planning used decision-time weather for legs flown hours later; planning now follows the flight time.
+- Existing scenario results are unchanged for constant environments (all 223 earlier tests pass unmodified). The Baltic scenario with time-varying wind gives the same outcome as before in the recorded run.
+- Benchmark (`runReplication`, mean of 3 to 4 after warm-up, one core): Finland operations 231 ms before, 218 ms after; Baltic 65 ms before, 77 ms after; Baltic with environment (field, polygon detour, icing zone, degradation) about 630 ms. A first version of the leg code was 1.4 to 2.8 times slower; profiling showed repeated distance computation and per-leg ring construction, which were removed.
+- Browser: environment layers and dataset loading on desktop, tablet and phone viewports; visual check of the restriction layer.
+- Observation (not a defect): with 10% service-time jitter a hover can run longer than planned, and in the environment scenario one aircraft then diverted with a fuel emergency. The simulation reports it as such.
+- Not verified: the GFS redistribution terms; any comparison of GFS values with observations; Firefox and Safari.
+
 ## v0.6.1 stabilization (11 December 2026)
 
 - Focused review of `plan.ts` (fuel, reserve, refuelling, routing cache) and of the search core (`grid.ts`, `detection.ts`, `engine.ts`). Two confirmed defects in the planner, both with regression tests in `src/model/regional/v061.test.ts`: refuelling time ignored the fuel deficit at the first stop; the routing cache ignored spatial weather differences. Search normalisation, the Bayes update, detection draws and hidden-state separation were already covered by invariant tests that pass (`sar.test.ts`); no defect was found in them. Not re-audited in depth this round: demand generation, statistics, planning objectives and fleet allocation (existing tests pass).

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { closeGuide, expect, expectPlayback, open, reveal, test } from './helpers'
+import { closeGuide, expect, expectPlayback, open, reveal, showMap, test } from './helpers'
 
 test('scenario selection and editing: coverage presets load and a changed parameter survives export and import', async ({ page }, info) => {
   await open(page, 'coverage')
@@ -138,4 +138,21 @@ test('coverage run reports a result and pinning a result enables the scenario co
   await expect(pin).toBeVisible({ timeout: 90_000 })
   await pin.click()
   await expect(page.getByText(/Compared with pinned/)).toBeVisible()
+})
+
+test('environment: layers draw, a bundled real dataset loads with its provenance', async ({ page }) => {
+  await open(page, 'disaster', '&view=missions&scenario=baltic-environment')
+  await closeGuide(page)
+  await showMap(page)
+  for (const layer of ['Wind vectors', 'Icing risk (illustrative)', 'Operating restrictions by aircraft type', 'Temperature']) {
+    await page.getByLabel('Environment layer').selectOption({ label: layer })
+    await expect(page.getByRole('note')).toContainText(/Conditions at/)
+  }
+  await page.getByLabel('Environment layer').selectOption({ label: 'Environment layer: off' })
+  const setup = page.getByRole('button', { name: 'Setup', exact: true })
+  if ((await setup.getAttribute('aria-pressed')) !== 'true') await setup.click()
+  await page.getByRole('tab', { name: 'Weather' }).click()
+  await page.getByRole('button', { name: 'Load dataset' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Loaded' })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('forecast', { exact: true }).first()).toBeVisible()
 })

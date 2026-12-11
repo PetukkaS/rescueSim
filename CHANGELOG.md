@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0: Environmental conditions and flight feasibility
+
+- Environment model: gridded, time-indexed fields (`GridField`: bilinear in space, linear in time, wind and current as vector components), terrain grid, precipitation and an icing-risk index, with a data kind (measured, forecast, reanalysis, synthetic) on every field; the import check rejects fields without one, with wrong lengths or out of order frames. Zones stay the user's last word over fields.
+- Wind-aware performance (`performance.ts`): closed-form wind triangle (ground speed, heading correction, head and crosswind, infeasible when the crosswind reaches airspeed), checked against a vector solution. Outbound and return legs differ. Optional degradation (precipitation, cold, strong wind), kept apart from hard limits and off by default.
+- Aircraft envelope extensions (hard limits, optional): crosswind, minimum and maximum temperature, hoist wind, elevation, icing risk, transit sea state. The icing limit generalises `icingCapable` without changing earlier behaviour.
+- Detour routing (`routing.ts`): visibility graph over inflated circles and polygons, temporary exclusions, margin, weather zones barred to a profile treated as obstacles when envelope checks along the route are on. Computed routes are separate steps (via points), so fuel, time and playback follow them. Infeasible missions report `terrain`, `weather` or fuel reasons.
+- Planning now costs each leg with the conditions and closures at the time it will be flown, not at the decision time. Results for constant environments are unchanged; for time-varying ones (including the Baltic scenario) the plan matches what execution then meets. Execution re-times planned sub-legs without re-routing them.
+- Map layers: wind vectors, currents, temperature, visibility, precipitation, icing risk, operating restrictions by aircraft type, exclusion polygons; the time control drives them. Environment editor: bundled dataset loader with provenance, route-around, along-route limits and degradation switches.
+- Bundled real data: NOAA GFS subsets for the Baltic and Cascadia (`public/data/env`, `scripts/data/fetch-gfs.py`, `docs/ENVIRONMENT_DATA.md`). The licence statement is not verified.
+- New scenario `baltic-environment` (synthetic gale, icing region, restricted polygon, detours).
+- 21 new tests (analytic wind triangle, interpolation, routing geometry, envelopes, documents, bundled data) and a browser test.
+- Deferred: real FMI, ERA5 and Copernicus Marine data (credentials or network), terrain data, currents data, detours around gridded (non-zone) restrictions, wind-aware search sorties in the SAR module (they keep their own wind handling).
+
 ## 0.6.1: Stabilization and verification
 
 - Fixed: refuelling at the first stop of a multi-stop route was timed from the burn of that leg alone, so an aircraft that left its base part-fuelled was refuelled too quickly (underestimated by up to the missing fuel divided by the refuelling rate, about 5 min in the regression case).
