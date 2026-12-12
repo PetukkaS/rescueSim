@@ -2,6 +2,15 @@
 
 Records of what was checked for each release. They are not a validation of the model for operational or medical use.
 
+## v1.0.0 flagship scenarios (12 December 2026)
+
+- Case studies regenerate with `npx vite-node scripts/casestudies.ts 40`; 40 replications per variant; conservation of persons checked in every replication (the script aborts otherwise). Results in `docs/case-studies/*.md` and `results.json`.
+- Headline model findings (assumption-dependent, invented fleets): A, removing transfer chains or vessels cuts delivered share by about 20 points and sea state 7 by about 67 points, while removing helicopters costs about 0.5 points but delays the median time to 50% from 4.5 to 6.5 hours. B, flooding closures cost about 36 points of delivered share and removing helicopters about 48; halving the ground fleet changes nothing measurable. C, 6 h of grounded helicopters costs about 22 points, doubling demand 18, slow recession 10, a faster inland front no measurable change. D, with 40 replications the 95% intervals of the four strategies overlap; weighted sectors found the target in 50% of runs against 80% for greedy expected benefit, and its median is censored at 315 min.
+- Thesis benchmark (`npm run benchmark:thesis`), script as printed: mean absolute error 0.09, 0.62, 0.49 and 0.76 min for Figures 3.2a to d (max 3.12 min); corrected baseline differs by 26 to 36 min as documented.
+- Full Playwright run (desktop, tablet, mobile): 77 of 78 passed; the one failure is the known mobile coverage-presets test that fails under parallel load and passes alone (re-run: passed). Preview served under the `/rescueSim/` subpath, which is the Pages path.
+- Gallery has a browser test (desktop, tablet, mobile, axe scan) and a Vitest check that referenced files exist.
+- Not verified: Firefox, Safari, real touch devices, screen readers; GFS redistribution terms; the Cascadia timeline against any propagation model.
+
 ## v0.10.0 dynamic hazards and resilience (12 December 2026)
 
 - `npm test` 294 plus new tests pass; typecheck and build clean.

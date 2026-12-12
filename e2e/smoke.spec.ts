@@ -44,3 +44,18 @@ test('multimodal workspace after a run has no serious accessibility violations',
   const serious = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
   expect(serious.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([])
 })
+
+test('gallery lists the flagship cases, links into workspaces and has no serious accessibility violations', async ({ page }) => {
+  await page.goto('/rescueSim/?mode=gallery')
+  await expect(page.getByRole('heading', { name: /B\. Cascadia tsunami/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /D\. Missing vessel/ })).toBeVisible()
+  const results = await new AxeBuilder({ page }).analyze()
+  const serious = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
+  expect(serious.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([])
+  await page.getByRole('link', { name: 'Open in Multimodal' }).nth(1).click()
+  await expect(page.locator('.leaflet-container')).toBeVisible()
+  const heading = page.getByRole('heading', { name: /Cascadia tsunami, Grays Harbor/ })
+  await page.waitForTimeout(1500)
+  if (!(await heading.isVisible())) await page.getByRole('button', { name: /^Setup$/ }).first().click()
+  await expect(heading).toBeVisible({ timeout: 30_000 })
+})

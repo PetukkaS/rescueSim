@@ -5,7 +5,7 @@
  */
 import type { HazardLayer } from '../hazard'
 import { buildHazardDemand, floodedWindows } from '../hazard/dynamic'
-import type { HazardDemand } from '../hazard/dynamic'
+import type { HazardDemand, TimeModel } from '../hazard/dynamic'
 import { autoRoads } from './scenarios'
 import type { Asset, MmNode, MmScenario, Outage } from './types'
 import { MM_SCHEMA } from './types'
@@ -37,9 +37,10 @@ export function hazardOutages(h: HazardDemand, nodes: MmNode[], links: MmScenari
   return out
 }
 
-export function cascadiaMultimodal(layer: HazardLayer, land: [number, number][][]): MmScenario {
+export interface CascadiaOptions { id?: string; name?: string; model?: Partial<TimeModel>; trappedShare?: number; thresholdM?: number; delayMean?: number }
+export function cascadiaMultimodal(layer: HazardLayer, land: [number, number][][], opts: CascadiaOptions = {}): MmScenario {
   const coast = land.flatMap(r => r.map(([lat, lon]) => ({ lat, lon }))).filter(p => p.lat > layer.bounds.south - .4 && p.lat < layer.bounds.north + .4 && p.lon > layer.bounds.west - .4 && p.lon < layer.bounds.east + .4)
-  const hazard = buildHazardDemand(layer, coast, { trappedShare: .01, regionOf: p => p.lat > 46.9 ? 'C' : 'S' })
+  const hazard = buildHazardDemand(layer, coast, { trappedShare: opts.trappedShare ?? .01, model: opts.model, delayMean: opts.delayMean, regionOf: p => p.lat > 46.9 ? 'C' : 'S' })
   const nodes = cascadiaNodes()
   const assets: Asset[] = [
     heli('H1', 'Helicopter O1 (medium)', 'oly-heli', 'aw139', 12, 4), heli('H2', 'Helicopter O2 (medium)', 'oly-heli', 'aw139', 12, 4), heli('H3', 'Helicopter O3 (medium)', 'oly-heli', 'aw139', 12, 4),
@@ -49,9 +50,9 @@ export function cascadiaMultimodal(layer: HazardLayer, land: [number, number][][
   ]
   const links = autoRoads(nodes, [nodes.map(n => n.id)], 3, 80, 1.3)
   const horizon = 48 * 60
-  const outages = hazardOutages(hazard, nodes, links, horizon)
+  const outages = hazardOutages(hazard, nodes, links, horizon, opts.thresholdM ?? .3)
   return {
-    schema: MM_SCHEMA, kind: 'multimodal', id: 'cascadia-multimodal', name: 'Cascadia tsunami, Grays Harbor: multimodal rescue', fictional: true,
+    schema: MM_SCHEMA, kind: 'multimodal', id: opts.id ?? 'cascadia-multimodal', name: opts.name ?? 'Cascadia tsunami, Grays Harbor: multimodal rescue', fictional: true,
     description: 'A magnitude 9.0 Cascadia earthquake tsunami floods Grays Harbor county. Water depth follows a derived timeline from the survey maximum depths and first-arrival times; people trapped in the flooded blocks call for rescue; roads and hospitals close as the water reaches them. Helicopters from Olympia and Elma and ground vehicles from the high ground work in chains.',
     bounds: { south: 46.6, north: 47.2, west: -124.35, east: -122.8 },
     nodes, assets, links, land: land.map((ring, i) => ({ id: 'land-' + i, name: 'Coastline ' + i, ring })), landSource: 'Natural Earth 10 m land (public domain), simplified', incidents: [], hazard, outages,

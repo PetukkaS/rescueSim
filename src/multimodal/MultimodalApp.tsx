@@ -32,7 +32,7 @@ const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / Math.max(1, v.lengt
 const sd = (v: number[]) => { const m = mean(v); return Math.sqrt(v.reduce((s, x) => s + (x - m) ** 2, 0) / Math.max(1, v.length - 1)) }
 const download = (name: string, text: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click(); URL.revokeObjectURL(a.href) }
 
-export default function MultimodalApp({ workspace, onWorkspace, view, onView, narrow }: { workspace: Workspace; onWorkspace: (w: Workspace) => void; view: DisasterView; onView: (v: DisasterView) => void; narrow: boolean }) {
+export default function MultimodalApp({ workspace, onWorkspace, view, onView, narrow, initialScenario }: { workspace: Workspace; onWorkspace: (w: Workspace) => void; view: DisasterView; onView: (v: DisasterView) => void; narrow: boolean; initialScenario?: string }) {
   const [base, setBase] = useState<MmScenario>(load)
   const [modes, setModes] = useState<Record<Mode, boolean>>({ air: true, sea: true, road: true })
   const [wind, setWind] = useState<number | null>(null)
@@ -103,6 +103,7 @@ export default function MultimodalApp({ workspace, onWorkspace, view, onView, na
       batch: r => { setResil({ results: r, info: replications + ' replications per variant, policy ' + policy, labels: Object.fromEntries(vs.map(v => [v.id, v.label])), notes: Object.fromEntries(vs.map(v => [v.id, v.note])) }); setBusy(null); setRight('resilience') }, error: m => { setError(m); setBusy(null) } })
   }
   const cancel = () => { handle.current?.cancel(); setBusy(null) }
+  useEffect(() => { if (initialScenario === 'cascadia') void loadCascadia() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const importFile = async (f: File) => { try { const s = importMm(await f.text()); handle.current?.cancel(); setBusy(null); setBase(s); setResult(null); setBatch(null); setError('') } catch (e) { setError(e instanceof Error ? e.message : String(e)) } }
   const issues = useMemo(() => mmIssues(scn), [scn])
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0: Flagship scenarios and case studies (release candidate, not deployed)
+
+- Scenario gallery (`?mode=gallery`): index of the flagship cases with links that open each workspace on its scenario and download its file. `?mode=multimodal&scenario=cascadia` loads the Cascadia case.
+- Four technical case studies in `docs/case-studies` (A Baltic mass maritime rescue, B Cascadia tsunami multimodal with resilience, C1 to C5 flooded variants, D missing vessel). Every number is produced by `scripts/casestudies.ts` (40 replications per variant, paired seeds, normal-approximation intervals, censoring disclosed) and stored in `results.json`.
+- `cascadiaMultimodal` accepts options (time model, trapped share, closure threshold) for the C variants.
+- Thesis check rerun: the script as printed reproduces the digitized figures (mean absolute error 0.09 to 0.76 min); see VERIFICATION.
+- README updated for the release candidate. The deployed pre-release is unchanged and nothing was merged or published.
+
 ## 0.10.0: Dynamic hazards and resilience
 
 - Time-indexed hazard (`src/model/hazard/dynamic.ts`): the bundled Cascadia layer gives one maximum depth per cell. The timeline is **derived and assumed**: arrival = distance to the nearest coastline vertex divided by an inland front speed (15 km/h, blended with the layer's survey arrival points where present), then rise 8 min, hold 40 min, recede 90 min to 10% residual standing water. Depths above 60 ft are capped (the grid has isolated values up to 1078 ft). These parameters are editable data in the scenario, not findings.

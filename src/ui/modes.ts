@@ -1,4 +1,4 @@
-export type Workspace = 'coverage' | 'disaster' | 'search' | 'operations' | 'planning' | 'multimodal'
+export type Workspace = 'coverage' | 'disaster' | 'search' | 'operations' | 'planning' | 'multimodal' | 'gallery'
 export type DisasterView = 'evacuation' | 'missions'
 export const WORKSPACES: [Workspace, string, string][] = [
   ['coverage', 'Coverage', 'Single hypothetical missions to every cell'],
@@ -7,4 +7,5 @@ export const WORKSPACES: [Workspace, string, string][] = [
   ['operations', 'Regional operations', 'Continuous demand over days or weeks'],
   ['planning', 'Planning', 'Base placement and fleet optimization'],
   ['multimodal', 'Multimodal', 'Helicopters, vessels and ground transport in chains'],
+  ['gallery', 'Gallery', 'Flagship scenarios and case studies'],
 ]

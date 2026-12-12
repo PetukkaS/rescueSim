@@ -1,4 +1,4 @@
-export const ENGINE = '0.10.0'
+export const ENGINE = '1.0.0'
 export const SCHEMA = 2
 
 /**
