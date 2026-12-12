@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0: Multimodal rescue
+
+- New workspace "Multimodal" and pure model `src/model/multimodal`: generalized assets (helicopter, vessel, ground; capacity, stretchers, speed, load times, bases, sea-state limits), nodes (bases, ports, pads, hospitals, shelters) with modes, reception, transfer, intake limits and closures, road links with closures, scheduled and Poisson incidents.
+- Maritime routing (`sea.ts`): lazy visibility graph over inflated coastline polygons, shortest path, harbour snapping to the nearest water point. Natural Earth 10 m coastline bundled for the Baltic and Cascadia (public domain).
+- Dispatch with chains: direct delivery, or pickup by one asset, transfer at a node and onward by a second asset timed to arrive just in time; persons that exceed the second asset's capacity wait at the transfer node and are moved by further onward trips. Policies: earliest completion, nearest pickup, direct only. Decisions list the best alternatives.
+- Conservation: delivered + in transit + expired + never reached equals persons, per incident and in total. Helicopters keep fuel accounting (burned equals added, landing fuel above the reserve, endurance respected) and use the wind triangle and the aircraft envelope.
+- Scenario `baltic-multimodal` (Gulf of Finland, 240-person ship casualty, five helicopters, six vessels, ten ground vehicles; all invented). Import and export with validation.
+- 16 tests (routing around an island, chains, capacity, closures, intake limits, weather, fuel, determinism, schema) and a browser test.
+- Deferred: more than two assets per trip, mid-sortie redirection, vessel fuel, medical suitability of receptions (stretcher cases to hospitals only), road congestion, partial boarding by stretcher class, ferries as road links, ice, tides, and the Cascadia multimodal scenarios (built in v0.10 and v1.0 on this model).
+
 ## 0.8.0: Mixed-fleet optimization
 
 - Mixed fleets (`mixed.ts`): several aircraft types with availability limits and per-type cost, base capacity and site compatibility, a fleet-size limit and budget levels (bases plus aircraft). Allocation by expected coverage with per-type busy probabilities and type-specific travel times; greedy by gain and by gain per cost, keeping the better, with seeding that reserves money for the remaining bases. Compared with enumeration on small cases.

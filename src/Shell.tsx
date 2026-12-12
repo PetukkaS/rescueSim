@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import App from './App'
 import MissionsApp from './regional/MissionsApp'
 import PlanningApp from './plan/PlanningApp'
+import MultimodalApp from './multimodal/MultimodalApp'
 import SearchApp from './sar/SearchApp'
 import OperationsApp from './ops/OperationsApp'
 import ModeNav from './ui/ModeNav'
@@ -10,7 +11,7 @@ import { useViewport } from './ui/Frame'
 import type { DisasterView, Workspace } from './ui/modes'
 import type { RegionalId } from './model/regional/scenarios'
 
-const WORKSPACE_IDS: Workspace[] = ['coverage', 'disaster', 'search', 'operations', 'planning']
+const WORKSPACE_IDS: Workspace[] = ['coverage', 'disaster', 'search', 'operations', 'planning', 'multimodal']
 function fromUrl(): { workspace: Workspace; view: DisasterView; scenario?: RegionalId } {
   const q = new URLSearchParams(window.location.search)
   const mode = q.get('mode') as Workspace | null
@@ -37,5 +38,6 @@ export default function Shell() {
   if (workspace === 'disaster') return <MissionsApp workspace={workspace} onWorkspace={setWorkspace} view={view} onView={setView} narrow={narrow} initialId={start.scenario} />
   if (workspace === 'search') return <SearchApp workspace={workspace} onWorkspace={setWorkspace} view={view} onView={setView} narrow={narrow} />
   if (workspace === 'operations') return <OperationsApp workspace={workspace} onWorkspace={setWorkspace} view={view} onView={setView} narrow={narrow} />
+  if (workspace === 'multimodal') return <MultimodalApp workspace={workspace} onWorkspace={setWorkspace} view={view} onView={setView} narrow={narrow} />
   return <PlanningApp workspace={workspace} onWorkspace={setWorkspace} view={view} onView={setView} narrow={narrow} />
 }

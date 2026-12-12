@@ -31,3 +31,16 @@ for (const theme of ['light', 'dark']) {
     expect(serious.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([])
   })
 }
+
+test('multimodal workspace after a run has no serious accessibility violations', async ({ page }) => {
+  await open(page, 'multimodal')
+  const setup = page.getByRole('button', { name: /^Setup$/ }).first()
+  if (!(await page.getByRole('tab', { name: 'Run' }).isVisible()) && await setup.isVisible()) await setup.click()
+  await page.getByRole('tab', { name: 'Run' }).click()
+  await page.getByRole('button', { name: 'Run one replication with playback' }).click()
+  await expect(page.getByRole('heading', { name: /persons delivered/ })).toBeVisible({ timeout: 60_000 })
+  await page.waitForTimeout(1200)
+  const results = await new AxeBuilder({ page }).exclude('.leaflet-container').analyze()
+  const serious = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
+  expect(serious.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([])
+})

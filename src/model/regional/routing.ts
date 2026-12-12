@@ -44,7 +44,7 @@ function properCross(a: XY, b: XY, c: XY, d: XY) {
   const d1 = cross(a, b, c), d2 = cross(a, b, d), d3 = cross(c, d, a), d4 = cross(c, d, b)
   return ((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS)) && ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS))
 }
-function segmentBlocked(a: XY, b: XY, rings: Ring[]) {
+export function segmentBlocked(a: XY, b: XY, rings: Ring[]) {
   const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
   for (const ring of rings) {
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if (properCross(a, b, ring[j], ring[i])) return true
@@ -60,7 +60,7 @@ function onBoundary(p: XY, ring: Ring) {
   }
   return false
 }
-const strictlyInside = (p: XY, ring: Ring) => inPolygon(p, ring) && !onBoundary(p, ring)
+export const strictlyInside = (p: XY, ring: Ring) => inPolygon(p, ring) && !onBoundary(p, ring)
 
 /** Shortest obstacle-avoiding polyline from a to b through the (already inflated) rings, or null when an end lies inside an obstacle or no path exists. */
 export function shortestPath(a: XY, b: XY, rings: Ring[]): XY[] | null {

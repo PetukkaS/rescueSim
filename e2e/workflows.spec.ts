@@ -103,6 +103,23 @@ test('mixed fleet: imported sites need approval, budget ladder and robust evalua
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
+test('multimodal rescue: one replication with chains, then a policy comparison', async ({ page }) => {
+  await open(page, 'multimodal')
+  const openSetup = async () => { const b = page.getByRole('button', { name: /^Setup$/ }).first(); if (!(await page.getByRole('tab', { name: 'Run' }).isVisible()) && await b.isVisible()) await b.click() }
+  await openSetup()
+  await page.getByRole('tab', { name: 'Run' }).click()
+  await reveal(page, 'Run one replication with playback')
+  await page.getByRole('button', { name: 'Run one replication with playback' }).click()
+  await expect(page.getByRole('heading', { name: /persons delivered/ })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText(/checked, no error/)).toBeVisible()
+  await openSetup()
+  await page.getByRole('tab', { name: 'Run' }).click()
+  await page.getByRole('spinbutton', { name: /Replications/ }).fill('2')
+  await page.getByRole('button', { name: 'Compare the three policies' }).click()
+  await expect(page.getByRole('heading', { name: 'Policies compared' })).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
 test('operations export then import round-trips the scenario', async ({ page }, info) => {
   await open(page, 'operations')
   await reveal(page, 'Export JSON')

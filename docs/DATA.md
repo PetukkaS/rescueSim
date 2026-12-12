@@ -19,6 +19,10 @@ U.S. Census Bureau, 2020 Census blocks with total population (`POP100`), from [T
 
 These scenarios bundle **no external dataset**. Base, hospital, airport and fuel-stop coordinates, and candidate towns in the planning case, are approximate positions of real places written from general knowledge and not checked against a survey or the operators' publications. Spatial demand weights for Finland are rounded population-like numbers, not statistics. Aircraft marked `public` in the library carry cruise, fuel and capacity figures recalled from memory and **not re-verified**; fuel burn, hoist, servicing and availability figures are assumptions. Every fleet, crew, shift, demand rate, search scenario and cost is invented. None of it describes a real organisation. The thesis-derived HH-60 profile follows the thesis parameters. Basemap tiles come from OpenStreetMap and are not bundled.
 
+## Coastlines (v0.9.0)
+
+`public/data/geo/land-baltic.json` and `land-cascadia.json` are the Natural Earth 10 m land polygons (public domain, https://www.naturalearthdata.com/about/terms-of-use/) clipped to the study boxes and simplified with a 1.2 to 1.5 km tolerance (Douglas-Peucker, shape-preserving). Source file: `ne_10m_land.geojson` from the nvkelso/natural-earth-vector repository, fetched 12 December 2026. Rings are stored as [latitude, longitude]. They are a planning aid for vessel routing, not nautical charts: islands smaller than the tolerance can disappear and narrow straits can close or open. The clipping box edges are artificial boundaries of the land polygons.
+
 ## Terms of use
 
 The Washington Geological Survey data are distributed with disclaimers of warranty and limitation of liability; use is at your own risk. **No explicit open-data or redistribution licence was found** on the pages and metadata reviewed. The extract is redistributed here with attribution for noncommercial research and demonstration. It is third-party material: the RescueSim licence does not cover it. Anyone reusing it should check terms with the Survey (geology@dnr.wa.gov). It will be removed or replaced at the Survey's request.

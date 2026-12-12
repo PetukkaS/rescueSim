@@ -5,6 +5,8 @@ import { networkDesign, networkDesignMixed } from './planning/scenarios'
 import { exportProblem, parseProblem } from './planning/schema'
 import { baltic, finland } from './regional/scenarios'
 import { importRegional, toEnvelope as regionalEnvelope } from './regional/schema'
+import { balticMultimodal } from './multimodal/scenarios'
+import { exportMm, importMm } from './multimodal/schema'
 import { missingVessel } from './sar/scenarios'
 import { importSar, toEnvelope as sarEnvelope } from './sar/schema'
 
@@ -14,6 +16,7 @@ const files: [string, () => string, (t: string) => unknown][] = [
   ['missing-vessel-search.rescuesim.json', () => JSON.stringify(sarEnvelope(missingVessel()), null, 2), importSar],
   ['finland-operations.rescuesim.json', () => JSON.stringify(regionalEnvelope({ ...finland(), horizonMinutes: 7 * 1440 }), null, 2), importRegional],
   ['national-network-design.planning.json', () => exportProblem(networkDesign()), parseProblem],
+  ['baltic-multimodal.multimodal.json', () => exportMm(balticMultimodal()), importMm],
   ['national-network-design-mixed.planning.json', () => exportProblem(networkDesignMixed()), parseProblem],
 ]
 describe('flagship scenario files', () => {

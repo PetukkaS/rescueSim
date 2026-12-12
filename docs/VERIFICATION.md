@@ -2,6 +2,13 @@
 
 Records of what was checked for each release. They are not a validation of the model for operational or medical use.
 
+## v0.9.0 multimodal rescue (12 December 2026)
+
+- Tests (`src/model/multimodal/multimodal.test.ts`, 16): sea route around a rectangular island is longer than the straight line, symmetric, never crosses inflated land, equals the great circle in open water; points on land have no route; harbour-to-harbour in the Baltic data is within 30% of the great circle; chain delivery, capacity and stretcher limits on every trip, closure delay, intake limit, storm grounds vessels and helicopters, fuel accounting, determinism, decisions recorded, schema checks.
+- Defects found while building: (1) harbour nodes fall inside the inflated coarse coastline, so no vessel could leave; fixed by snapping to the nearest water point within 10 km (cost counted at the snap distance). (2) A 1.5 km sea margin closed the Helsinki archipelago straits on the simplified coastline; margin set to 0.5 km and the reason documented. (3) A chain limited the vessel load to the second asset's capacity, so a 250-person vessel carried 4; fixed by letting the first asset carry its capacity and moving the rest by further onward trips from the transfer node.
+- Recorded run (`baltic-multimodal`, replication 0, earliest completion): all 258 persons delivered, 33 trips of which 21 onward, mass incident completed about 9 hours after it appeared (first pickup 40 minutes); one replication takes about 0.17 s.
+- Not verified: any real coastline detail below the simplification tolerance, vessel speeds or rescue capacities, road travel times, hospital capacities. All are invented.
+
 ## v0.8.0 mixed-fleet optimization (11 December 2026)
 
 - Tests (`src/model/planning/mixed.test.ts`, 19): site approval rules; the one-type time matrix equals the earlier formula and a one-type allocation without budget equals the earlier fleet allocation; availability, base capacity, compatibility, fleet limit and budget respected for several budgets; tight-budget feasibility; coverage non-decreasing in the budget; fuel-range and wind screening against the unscreened matrix; stage 1 configurations satisfy every constraint; the simulation scenario holds the stated mix; CVaR on a hand example; stress scenarios change only what they state; evaluation deterministic; schema 5 import and mixed validation.

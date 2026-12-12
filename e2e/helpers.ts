@@ -14,7 +14,7 @@ export const test = base.extend<{ problems: string[] }>({
 })
 export { expect }
 
-export const MODES = { coverage: 'Coverage', disaster: 'Disaster response', search: 'Search & rescue', operations: 'Regional operations', planning: 'Planning' } as const
+export const MODES = { coverage: 'Coverage', disaster: 'Disaster response', search: 'Search & rescue', operations: 'Regional operations', planning: 'Planning', multimodal: 'Multimodal' } as const
 export type ModeId = keyof typeof MODES
 
 export async function open(page: Page, mode: ModeId, extra = '') {
