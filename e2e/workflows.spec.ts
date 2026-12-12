@@ -120,6 +120,24 @@ test('multimodal rescue: one replication with chains, then a policy comparison',
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
+test('multimodal Cascadia tsunami case: load, run, resilience comparison', async ({ page }) => {
+  await open(page, 'multimodal')
+  const openSetup = async () => { const b = page.getByRole('button', { name: /^Setup$/ }).first(); if (!(await page.getByRole('tab', { name: 'Run' }).isVisible()) && await b.isVisible()) await b.click() }
+  await openSetup()
+  await page.getByRole('tab', { name: 'Scenario' }).click()
+  await reveal(page, 'Cascadia tsunami case')
+  await page.getByRole('button', { name: 'Cascadia tsunami case' }).click()
+  await expect(page.getByRole('heading', { name: /Cascadia/ })).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('tab', { name: 'Assets' }).click()
+  await expect(page.getByText(/Flooding closures/)).toBeVisible()
+  await page.getByRole('tab', { name: 'Run' }).click()
+  await reveal(page, 'Run the resilience comparison')
+  await page.getByRole('spinbutton', { name: /Replications/ }).fill('1')
+  await page.getByRole('button', { name: 'Run the resilience comparison' }).click()
+  await expect(page.getByRole('heading', { name: 'Resilience comparison' })).toBeVisible({ timeout: 240_000 })
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
 test('operations export then import round-trips the scenario', async ({ page }, info) => {
   await open(page, 'operations')
   await reveal(page, 'Export JSON')

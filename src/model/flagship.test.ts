@@ -7,6 +7,13 @@ import { baltic, finland } from './regional/scenarios'
 import { importRegional, toEnvelope as regionalEnvelope } from './regional/schema'
 import { balticMultimodal } from './multimodal/scenarios'
 import { exportMm, importMm } from './multimodal/schema'
+import { cascadiaMultimodal } from './multimodal/cascadia'
+import { parseBundled } from './hazard'
+
+const cascadiaText = () => {
+  const read = (p: string) => JSON.parse(readFileSync(new URL('../../public/data/' + p, import.meta.url), 'utf8'))
+  return exportMm(cascadiaMultimodal(parseBundled(read('cascadia-sw-wa.json')), read('geo/land-cascadia.json').rings))
+}
 import { missingVessel } from './sar/scenarios'
 import { importSar, toEnvelope as sarEnvelope } from './sar/schema'
 
@@ -17,6 +24,7 @@ const files: [string, () => string, (t: string) => unknown][] = [
   ['finland-operations.rescuesim.json', () => JSON.stringify(regionalEnvelope({ ...finland(), horizonMinutes: 7 * 1440 }), null, 2), importRegional],
   ['national-network-design.planning.json', () => exportProblem(networkDesign()), parseProblem],
   ['baltic-multimodal.multimodal.json', () => exportMm(balticMultimodal()), importMm],
+  ['cascadia-multimodal.multimodal.json', cascadiaText, importMm],
   ['national-network-design-mixed.planning.json', () => exportProblem(networkDesignMixed()), parseProblem],
 ]
 describe('flagship scenario files', () => {

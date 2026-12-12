@@ -2,6 +2,24 @@
 
 Records of what was checked for each release. They are not a validation of the model for operational or medical use.
 
+## v0.10.0 dynamic hazards and resilience (12 December 2026)
+
+- `npm test` 294 plus new tests pass; typecheck and build clean.
+- Cascadia multimodal scenario (143 exposure blocks, 31 453 exposed persons, 26 derived flooding outages). 20 replications per variant, policy earliest completion, mean over runs, one core:
+
+| Variant | Persons per run | Delivered | Peak backlog | Backlog person-hours | Median hours to 50% | ms per run |
+|---|---|---|---|---|---|---|
+| As modelled | 312 | 66.0% | 250 | 5815 | 7.5 (20 of 20 runs) | 1100 |
+| No flooding closures | 312 | 100% | 211 | 917 | 4.5 (20 of 20) | 187 |
+| No helicopters | 312 | 15.4% | 294 | 12469 | not reached | 1150 |
+| Half the ground fleet | 312 | 65.6% | 252 | 5893 | 7.5 (20 of 20) | 380 |
+| Nearest hospital out 24 h | 312 | 56.7% | 257 | 7120 | 10.4 (18 of 20) | 1000 |
+
+- Reading: in this invented deployment helicopters carry the response, flooded roads cost about a third of the delivered share, and halving ground vehicles changes little because the road side is closure-limited rather than fleet-limited. The numbers depend on the assumed timeline and fleet and are not predictions.
+- Data quirk found: the bundled Cascadia grid has isolated intensities up to 1078 ft although its provenance states 1 to 60 ft; the time model caps at 60 ft. The cause was not investigated.
+- Found and fixed: residual depth 0.3 kept roads closed for the whole horizon (now 0.1); the first choice of "largest hospital" for the loss variant was one the dispatcher never used (now the hospital nearest the centre of demand); auto roads could create zero-length links (minimum 0.1 km).
+- Not verified: the timeline against any tsunami model or observation.
+
 ## v0.9.0 multimodal rescue (12 December 2026)
 
 - Tests (`src/model/multimodal/multimodal.test.ts`, 16): sea route around a rectangular island is longer than the straight line, symmetric, never crosses inflated land, equals the great circle in open water; points on land have no route; harbour-to-harbour in the Baltic data is within 30% of the great circle; chain delivery, capacity and stretcher limits on every trip, closure delay, intake limit, storm grounds vessels and helicopters, fuel accounting, determinism, decisions recorded, schema checks.

@@ -12,6 +12,7 @@ import type { Point } from '../scenario'
 import { rng, seedFor } from '../scenario'
 import { libraryProfile } from '../regional/aircraft'
 import type { AircraftType } from '../regional/aircraft'
+import { hazardIncidents } from '../hazard/dynamic'
 import { generateIncidents } from '../regional/demand'
 import { makeEnvironment } from '../regional/environment'
 import { windTriangle } from '../regional/performance'
@@ -52,7 +53,21 @@ interface Onward { inc: string; n1: MmNode; readyAt: number; persons: number; sh
 const DEFAULT_UNLOAD = 5, DEFAULT_UNLOAD_PER = .15
 const QUEUE_WINDOW = 30, RETRY = 10, KT = 1.852
 
-export function simulate(scn: MmScenario, opts: { incidents?: Incident[]; policy?: MmPolicy; record?: boolean } = {}): RunResult {
+/** The scenario with its outage events applied: closures on nodes and links, maintenance windows on assets. */
+export function withOutages(scn: MmScenario): MmScenario {
+  if (!scn.outages?.length) return scn
+  const s = { ...scn, nodes: scn.nodes.map(n => ({ ...n })), links: scn.links.map(l => ({ ...l })), assets: scn.assets.map(a => ({ ...a })) }
+  for (const o of scn.outages) {
+    const w = { from: o.from, to: o.to }
+    if (o.target === 'node') { const n = s.nodes.find(x => x.id === o.ref); if (n) n.closures = [...(n.closures ?? []), w] }
+    else if (o.target === 'link') { const l = s.links.find(x => x.id === o.ref); if (l) l.closures = [...(l.closures ?? []), w] }
+    else { const a = s.assets.find(x => x.id === o.ref); if (a) a.maintenance = [...(a.maintenance ?? []), w] }
+  }
+  return s
+}
+
+export function simulate(input: MmScenario, opts: { incidents?: Incident[]; policy?: MmPolicy; record?: boolean } = {}): RunResult {
+  const scn = withOutages(input)
   const policy = opts.policy ?? scn.policy
   const env = makeEnvironment(scn.environment)
   const centre = { lat: (scn.bounds.south + scn.bounds.north) / 2, lon: (scn.bounds.west + scn.bounds.east) / 2 }
@@ -152,7 +167,7 @@ export function simulate(scn: MmScenario, opts: { incidents?: Incident[]; policy
 
   /** The second asset's part. Null when infeasible. `readyAt` is when the persons are ready at the transfer node. */
   function qPart(q: State, n1: MmNode, n2: MmNode, c: number, readyAt: number, t: number, key: string): QPart | null {
-    if (down(q, t) || closed(n2.closures, readyAt) || (planned.get(n2.id) ?? 0) + c > (n2.intakeLimit ?? Infinity)) return null
+    if (down(q, t) || closed(node(q.asset.base).closures, Math.max(t, q.freeAt)) || closed(n2.closures, readyAt) || (planned.get(n2.id) ?? 0) + c > (n2.intakeLimit ?? Infinity)) return null
     const qb = node(q.asset.base)
     const out = travel(q, qb, n1, Math.max(t, q.freeAt), qb.id, n1.id)
     if (!out) return null
@@ -178,8 +193,8 @@ export function simulate(scn: MmScenario, opts: { incidents?: Incident[]; policy
     const c = capFor(p.asset, share, remaining)
     if (c < 1) return null
     const start = Math.max(t, p.freeAt)
-    if (start - t > QUEUE_WINDOW || closed(n1.closures, t)) return null
     const pb = node(p.asset.base)
+    if (start - t > QUEUE_WINDOW || closed(n1.closures, t) || closed(pb.closures, start)) return null
     const hoist = p.asset.mode === 'air' && (onWater || !inc.landing || !p.profile!.canLand)
     if (p.asset.mode === 'air' && hoist && !p.profile!.hoist) return null
     if (p.asset.mode === 'sea' && !onWater) return null
@@ -368,7 +383,9 @@ export function simulate(scn: MmScenario, opts: { incidents?: Incident[]; policy
 /** Incidents of replication r: scheduled ones plus a draw from the demand model on the scenario seed stream. */
 export function incidentsFor(scn: MmScenario, r: number): Incident[] {
   const extra = scn.demand ? generateIncidents(scn.demand, scn.environment.epoch, scn.horizonMinutes, seedFor(scn.seeds.scenario, 'replication', r)) : []
-  return [...scn.incidents, ...extra.map(i => ({ ...i, id: 'g' + r + '-' + i.id }))]
+  const seed = seedFor(scn.seeds.scenario, 'replication', r)
+  const hz = scn.hazard ? hazardIncidents(scn.hazard, seed).map(i => ({ ...i, id: 'r' + r + '-' + i.id })) : []
+  return [...scn.incidents, ...extra.map(i => ({ ...i, id: 'g' + r + '-' + i.id })), ...hz]
 }
 export function runReplication(scn: MmScenario, r: number, policy?: MmPolicy, record = false): RunResult {
   return simulate({ ...scn, seeds: { scenario: seedFor(scn.seeds.scenario, 'replication', r), simulation: seedFor(scn.seeds.simulation, 'replication', r), policy: seedFor(scn.seeds.policy, 'replication', r) } },

@@ -37,6 +37,20 @@ export function mmIssues(s: MmScenario): string[] {
   if (!(s.horizonMinutes >= 60 && s.horizonMinutes <= 30 * 1440)) out.push('The horizon must be between 1 hour and 30 days')
   if (!MM_POLICIES.includes(s.policy)) out.push('Unknown policy ' + s.policy)
   if (!(s.seaMarginKm >= 0 && s.seaMarginKm <= 20) || !(s.accessKmh > 0) || !(s.accessMaxKm >= 0)) out.push('Invalid routing parameters')
+  for (const o of s.outages ?? []) {
+    const pool = o.target === 'node' ? ids : o.target === 'link' ? lids : aids
+    if (!['node', 'link', 'asset'].includes(o.target) || !pool.has(o.ref)) out.push('Outage ' + o.id + ' refers to an unknown ' + o.target + ' ' + o.ref)
+    if (!finite(o.from) || !finite(o.to) || o.to <= o.from) out.push('Outage ' + o.id + ' needs an end after its start')
+  }
+  const h = s.hazard
+  if (h) {
+    const d = h.display
+    if (!d || !(d.rows >= 1 && d.cols >= 1) || d.maxDepthM?.length !== d.rows * d.cols || d.arrivalMin?.length !== d.rows * d.cols) out.push('The hazard display grid is inconsistent')
+    if (!Array.isArray(h.blocks) || h.blocks.length > 5000 || h.blocks.some(b => !finite(b.lat) || !finite(b.lon) || !(b.exposed >= 0) || !finite(b.arrivalMin))) out.push('The hazard blocks are invalid')
+    if (!(h.trappedShare >= 0 && h.trappedShare <= 1) || !(h.groupMax >= 1) || !(h.delayMean >= 0) || !(h.stretcherShare >= 0 && h.stretcherShare <= 1)) out.push('The hazard demand parameters are invalid')
+    const m = h.timeModel
+    if (!m || !(m.riseMin > 0 && m.holdMin >= 0 && m.recedeMin > 0 && m.residual >= 0 && m.residual <= 1 && m.inlandKmh > 0)) out.push('The hazard time model is invalid')
+  }
   out.push(...environmentIssues(s.environment))
   return out
 }

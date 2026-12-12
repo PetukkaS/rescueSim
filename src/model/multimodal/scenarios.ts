@@ -17,7 +17,7 @@ export function autoRoads(nodes: MmNode[], groups: string[][], k: number, speedK
     const ns = g.map(id => nodes.find(n => n.id === id)!).filter(n => n.modes.includes('road'))
     for (const a of ns) {
       const near = ns.filter(b => b !== a).map(b => ({ b, d: distanceKm(a, b) })).sort((x, y) => x.d - y.d || (x.b.id < y.b.id ? -1 : 1)).slice(0, k)
-      for (const { b, d } of near) { const id = [a.id, b.id].sort().join('~'); if (!links.has(id)) links.set(id, { id, a: a.id < b.id ? a.id : b.id, b: a.id < b.id ? b.id : a.id, km: Math.round(d * detour * 10) / 10, speedKmh }) }
+      for (const { b, d } of near) { const id = [a.id, b.id].sort().join('~'); if (!links.has(id)) links.set(id, { id, a: a.id < b.id ? a.id : b.id, b: a.id < b.id ? b.id : a.id, km: Math.max(0.1, Math.round(d * detour * 10) / 10), speedKmh }) }
     }
   }
   return [...links.values()].sort((x, y) => x.id < y.id ? -1 : 1)

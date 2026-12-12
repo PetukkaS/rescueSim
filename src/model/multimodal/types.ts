@@ -3,6 +3,7 @@
  * to a reception node directly or through one transfer node where a second asset takes over. Pure data, JSON serialisable.
  */
 import type { EnvironmentConfig } from '../regional/environment'
+import type { HazardDemand } from '../hazard/dynamic'
 import type { DemandModel, Incident, Seeds, Window } from '../regional/types'
 
 export const MM_SCHEMA = 1
@@ -49,6 +50,9 @@ export interface Asset {
 /** A road link between two nodes. Bidirectional. */
 export interface Link { id: string; a: string; b: string; km: number; speedKmh: number; closures?: Window[] }
 
+/** An infrastructure or asset outage as an event: a node or link is closed, or an asset unavailable, from `from` to `to` minutes. */
+export interface Outage { id: string; label: string; target: 'node' | 'link' | 'asset'; ref: string; from: number; to: number; cause: string }
+
 export type MmPolicy = 'earliest-completion' | 'nearest-pickup' | 'direct-only'
 export const MM_POLICIES: MmPolicy[] = ['earliest-completion', 'nearest-pickup', 'direct-only']
 
@@ -62,6 +66,9 @@ export interface MmScenario {
   /** Scheduled incidents, and a Poisson demand model on top. */
   incidents: Incident[]
   demand?: DemandModel
+  /** Hazard-driven demand and the hazard's depth over time. Incidents are drawn per replication. */
+  hazard?: HazardDemand
+  outages?: Outage[]
   environment: EnvironmentConfig
   horizonMinutes: number
   policy: MmPolicy

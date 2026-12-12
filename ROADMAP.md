@@ -2,7 +2,7 @@
 
 ## Campaign v0.6.1 to v1.1.0
 
-Sequence: v0.6.1 stabilization (done), v0.7.0 environment and flight feasibility (done; real FMI/ERA5/Copernicus Marine data, terrain data and currents data deferred), v0.8.0 mixed-fleet optimization (done; simulator-in-the-loop mix search and crew or hoist rules deferred), v0.9.0 multimodal rescue (done; see CHANGELOG for deferrals), v0.10.0 dynamic disasters, v1.0.0 flagship case studies, v1.1.0 adaptive coordination. Progress is recorded in CHANGELOG.md and docs/VERIFICATION.md; anything deferred is listed there, not silently dropped.
+Sequence: v0.6.1 stabilization (done), v0.7.0 environment and flight feasibility (done; real FMI/ERA5/Copernicus Marine data, terrain data and currents data deferred), v0.8.0 mixed-fleet optimization (done; simulator-in-the-loop mix search and crew or hoist rules deferred), v0.9.0 multimodal rescue (done; see CHANGELOG for deferrals), v0.10.0 dynamic hazards and resilience (done; hydrodynamic propagation, shaking damage and aftershocks deferred), v1.0.0 flagship case studies, v1.1.0 adaptive coordination. Progress is recorded in CHANGELOG.md and docs/VERIFICATION.md; anything deferred is listed there, not silently dropped.
 
 ## Milestones in progress
 

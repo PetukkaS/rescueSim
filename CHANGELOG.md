@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.0: Dynamic hazards and resilience
+
+- Time-indexed hazard (`src/model/hazard/dynamic.ts`): the bundled Cascadia layer gives one maximum depth per cell. The timeline is **derived and assumed**: arrival = distance to the nearest coastline vertex divided by an inland front speed (15 km/h, blended with the layer's survey arrival points where present), then rise 8 min, hold 40 min, recede 90 min to 10% residual standing water. Depths above 60 ft are capped (the grid has isolated values up to 1078 ft). These parameters are editable data in the scenario, not findings.
+- Hazard-driven demand: exposed population is aggregated into blocks; per replication the trapped persons are Poisson (1% of exposed), split into groups of at most 12, and call for help an exponential delay (mean 45 min) after the local arrival. Streams are keyed by seed and block, so results are reproducible and independent of event order.
+- Outages as events: `Outage` (node, link or asset, from, to, cause) is applied by `withOutages` as closures and maintenance windows. Flooding outages are derived by sampling each road link and node for 0.3 m of water. A sortie is also blocked when its base node is closed at departure.
+- Resilience measures (`resilience.ts`): backlog of people who have appeared and are not delivered, peak backlog and its time, backlog person-hours, delivered share, hours to 50% and 90% delivered, time the backlog falls to 10% of its peak, hourly throughput.
+- Scenario `cascadia-multimodal` (Grays Harbor area; fictional deployment: 5 helicopters, 8 ambulances, 8 buses, 2 hospitals, 2 shelters), built from the bundled layer and Natural Earth land.
+- Multimodal workspace: scenario choice, water depth overlay following the playback clock, flooding-closure switch, Resilience tab comparing variants (as modelled, no flooding closures, no helicopters, half ground fleet, nearest hospital out 24 h) on the same replication indices.
+- 12 new tests and a browser test. Planning and operations workspaces are unchanged.
+- Deferred: hydrodynamic or tsunami propagation modelling (the timeline is a stylised front), evacuation of people on foot, multi-hazard chains, aftershocks, road damage from shaking, real traffic.
+
 ## 0.9.0: Multimodal rescue
 
 - New workspace "Multimodal" and pure model `src/model/multimodal`: generalized assets (helicopter, vessel, ground; capacity, stretchers, speed, load times, bases, sea-state limits), nodes (bases, ports, pads, hospitals, shelters) with modes, reception, transfer, intake limits and closures, road links with closures, scheduled and Poisson incidents.
