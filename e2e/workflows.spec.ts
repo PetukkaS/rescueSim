@@ -115,7 +115,7 @@ test('multimodal rescue: one replication with chains, then a policy comparison',
   await openSetup()
   await page.getByRole('tab', { name: 'Run' }).click()
   await page.getByRole('spinbutton', { name: /Replications/ }).fill('2')
-  await page.getByRole('button', { name: 'Compare the three policies' }).click()
+  await page.getByRole('button', { name: 'Compare the policies' }).click()
   await expect(page.getByRole('heading', { name: 'Policies compared' })).toBeVisible({ timeout: 120_000 })
   await expect(page.getByRole('alert')).toHaveCount(0)
 })

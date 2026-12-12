@@ -53,8 +53,11 @@ export interface Link { id: string; a: string; b: string; km: number; speedKmh: 
 /** An infrastructure or asset outage as an event: a node or link is closed, or an asset unavailable, from `from` to `to` minutes. */
 export interface Outage { id: string; label: string; target: 'node' | 'link' | 'asset'; ref: string; from: number; to: number; cause: string }
 
-export type MmPolicy = 'earliest-completion' | 'nearest-pickup' | 'direct-only'
-export const MM_POLICIES: MmPolicy[] = ['earliest-completion', 'nearest-pickup', 'direct-only']
+export type MmPolicy = 'earliest-completion' | 'nearest-pickup' | 'direct-only' | 'priority-batch' | 'least-slack'
+export const MM_POLICIES: MmPolicy[] = ['earliest-completion', 'nearest-pickup', 'direct-only', 'priority-batch', 'least-slack']
+/** Rolling-horizon policies collect requests and decide at fixed epochs; within an epoch the most urgent request is served first. */
+export const BATCH_POLICIES: MmPolicy[] = ['priority-batch', 'least-slack']
+export const EPOCH_MINUTES = 10
 
 export interface MmScenario {
   schema: 1; kind: 'multimodal'

@@ -19,6 +19,7 @@ import { windTriangle } from '../regional/performance'
 import { weatherReason } from '../regional/plan'
 import type { Incident } from '../regional/types'
 import { SeaRouter } from './sea'
+import { BATCH_POLICIES, EPOCH_MINUTES } from './types'
 import type { Asset, Mode, MmNode, MmPolicy, MmScenario } from './types'
 
 export type Phase = 'out' | 'load' | 'transit' | 'unload' | 'wait' | 'return' | 'refuel'
@@ -29,7 +30,7 @@ export type OutcomeStatus = 'completed' | 'partial' | 'expired' | 'pending' | 'u
 export interface Outcome { id: string; minute: number; lat: number; lon: number; people: number; priority: number; setting: 'sea' | 'land'
   delivered: number; inTransit: number; expired: number; pending: number; firstPickup: number | null; completed: number | null; status: OutcomeStatus; explanation?: string }
 export interface AssetReport { id: string; name: string; mode: Mode; kind: string; trips: number; persons: number; busyMinutes: number; km: number; fuelBurnedKg: number; fuelAddedKg: number; minLandingFuelKg: number | null }
-export interface DecisionRecord { minute: number; incident: string; persons: number; chosen: string; candidates: { label: string; completion: number; pickup: number }[]; consideredOptions: number }
+export interface DecisionRecord { minute: number; trigger?: 'arrival' | 'epoch' | 'retry' | 'onward'; urgency?: string; waited?: number; incident: string; persons: number; chosen: string; candidates: { label: string; completion: number; pickup: number }[]; consideredOptions: number }
 export interface RunResult {
   scenario: string; policy: MmPolicy; horizon: number
   outcomes: Outcome[]; trips: Trip[]; segments: Segment[]; assets: AssetReport[]; decisions: DecisionRecord[]
@@ -284,7 +285,9 @@ export function simulate(input: MmScenario, opts: { incidents?: Incident[]; poli
   type Ev = { t: number; inc: string; seq: number; kind: 'incident' | 'onward'; key?: number }
   const info = new Map(incidents.map(i => [i.id, stateOf(i)]))
   const onward: Onward[] = []
-  const queue: Ev[] = incidents.map((i, k) => ({ t: i.minute, inc: i.id, seq: k, kind: 'incident' as const })).filter(e => e.t < scn.horizonMinutes)
+  const batch = BATCH_POLICIES.includes(policy)
+  const snap = (t: number) => batch ? Math.ceil(t / EPOCH_MINUTES - 1e-9) * EPOCH_MINUTES : t
+  const queue: Ev[] = incidents.map((i, k) => ({ t: snap(i.minute), inc: i.id, seq: k, kind: 'incident' as const })).filter(e => e.t < scn.horizonMinutes)
   const outcomes = new Map<string, Outcome>()
   for (const i of incidents) outcomes.set(i.id, { id: i.id, minute: i.minute, lat: i.lat, lon: i.lon, people: i.people, priority: i.priority, setting: sea.onWater(i) ? 'sea' : 'land', delivered: 0, inTransit: 0, expired: 0, pending: i.people, firstPickup: null, completed: null, status: 'pending' })
   let seq = queue.length
@@ -298,8 +301,16 @@ export function simulate(input: MmScenario, opts: { incidents?: Incident[]; poli
     }
     drained = onward.length
   }
+  const slack = (ev: Ev) => { const inc = info.get(ev.inc)!.inc; return inc.deadlineMinutes === undefined ? 1e9 : inc.deadlineMinutes - (ev.t - inc.minute) }
+  const urgency = (ev: Ev) => { const inc = info.get(ev.inc)!.inc; return policy === 'least-slack' ? slack(ev) * 10 + inc.priority : inc.priority * 1e7 + inc.minute }
   while (queue.length) {
     queue.sort((a, b) => a.t - b.t || a.seq - b.seq)
+    if (batch && queue[0].kind === 'incident') {
+      // Within one epoch serve the most urgent request first; ties keep the arrival order.
+      let bi = 0
+      for (let k = 1; k < queue.length && queue[k].t === queue[0].t; k++) if (queue[k].kind === 'incident' && urgency(queue[k]) < urgency(queue[bi])) bi = k
+      if (bi > 0) [queue[0], queue[bi]] = [queue[bi], queue[0]]
+    }
     const ev = queue.shift()!
     if (ev.kind === 'onward') {
       const w = onward[ev.key!]
@@ -315,7 +326,7 @@ export function simulate(input: MmScenario, opts: { incidents?: Incident[]; poli
         opts.sort((a, b) => a.completion - b.completion || (a.q.asset.id + a.n2.id < b.q.asset.id + b.n2.id ? -1 : 1))
         const best = opts[0]
         commitQ(w.inc, best, ev.t, w.share)
-        decisions.push({ minute: ev.t, incident: w.inc, persons: best.c, chosen: 'onward ' + best.q.asset.name + ' > ' + best.n2.name, consideredOptions: opts.length, candidates: opts.slice(0, 4).map(x => ({ label: x.q.asset.name + ' > ' + x.n2.name, completion: x.completion, pickup: x.arrive })) })
+        decisions.push({ minute: ev.t, trigger: 'onward', incident: w.inc, persons: best.c, chosen: 'onward ' + best.q.asset.name + ' > ' + best.n2.name, consideredOptions: opts.length, candidates: opts.slice(0, 4).map(x => ({ label: x.q.asset.name + ' > ' + x.n2.name, completion: x.completion, pickup: x.arrive })) })
         w.persons -= best.c
       }
       if (w.persons > 0 && ev.t + RETRY < scn.horizonMinutes) queue.push({ ...ev, t: ev.t + RETRY, seq: seq++ })
@@ -347,14 +358,14 @@ export function simulate(input: MmScenario, opts: { incidents?: Incident[]; poli
       options.sort(cmp)
       const best = options[0]
       commit(inc, best, ev.t)
-      decisions.push({ minute: ev.t, incident: inc.id, persons: best.c, chosen: best.label, consideredOptions: considered, candidates: options.slice(0, 4).map(x => ({ label: x.label, completion: x.completion, pickup: x.pickupArrive })) })
+      decisions.push({ minute: ev.t, trigger: ev.t === snap(inc.minute) ? (batch ? 'epoch' : 'arrival') : 'retry', waited: ev.t - inc.minute, urgency: batch ? (policy === 'least-slack' ? 'slack ' + Math.round(slack(ev)) + ' min, priority ' + inc.priority : 'priority ' + inc.priority + ', arrived ' + Math.round(inc.minute)) : undefined, incident: inc.id, persons: best.c, chosen: best.label, consideredOptions: considered, candidates: options.slice(0, 4).map(x => ({ label: x.label, completion: x.completion, pickup: x.pickupArrive })) })
       s.remaining -= best.c; o.pending -= best.c
       o.firstPickup = o.firstPickup === null ? best.pickupArrive : Math.min(o.firstPickup, best.pickupArrive)
     }
     drainOnward(ev.t)
     if (s.remaining > 0) {
       const next = ev.t + RETRY
-      if (next < scn.horizonMinutes && (inc.deadlineMinutes === undefined || next - inc.minute <= inc.deadlineMinutes + RETRY)) queue.push({ t: next, inc: inc.id, seq: seq++, kind: 'incident' })
+      if (next < scn.horizonMinutes && (inc.deadlineMinutes === undefined || next - inc.minute <= inc.deadlineMinutes + RETRY)) queue.push({ t: snap(next), inc: inc.id, seq: seq++, kind: 'incident' })
       else if (inc.deadlineMinutes !== undefined) { o.expired += s.remaining; o.pending -= s.remaining; s.remaining = 0 }
     }
   }

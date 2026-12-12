@@ -24,7 +24,7 @@ const KEY = 'rescuesim.multimodal.1'
 type LeftTab = 'start' | 'assets' | 'weather' | 'run'
 type RightTab = 'result' | 'trips' | 'decisions' | 'compare' | 'resilience'
 const load = (): MmScenario => { try { const raw = localStorage.getItem(KEY); if (raw) return importMm(raw) } catch { /* default */ } return balticMultimodal() }
-const POLICY_LABEL: Record<MmPolicy, string> = { 'earliest-completion': 'Earliest completion (chains allowed)', 'nearest-pickup': 'Nearest pickup first (chains allowed)', 'direct-only': 'Direct delivery only (no transfers)' }
+const POLICY_LABEL: Record<MmPolicy, string> = { 'earliest-completion': 'Earliest completion (chains allowed)', 'nearest-pickup': 'Nearest pickup first (chains allowed)', 'direct-only': 'Direct delivery only (no transfers)', 'priority-batch': 'Rolling horizon: priority first (10 min epochs)', 'least-slack': 'Rolling horizon: least deadline slack first (10 min epochs)' }
 const MODES: Mode[] = ['air', 'sea', 'road']
 const MODE_NAME: Record<Mode, string> = { air: 'Helicopters', sea: 'Vessels', road: 'Ground transport' }
 const hhmm = (m: number) => Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(2, '0')
@@ -156,8 +156,8 @@ export default function MultimodalApp({ workspace, onWorkspace, view, onView, na
       <button className="primary" disabled={busy !== null || issues.length > 0} onClick={run}>{busy === 'run' ? 'Running…' : 'Run one replication with playback'}</button>
       <h4>Compare policies</h4>
       <label className="field inline">Replications {<input type="number" min={2} max={100} value={replications} onChange={e => { const n = Math.round(e.target.valueAsNumber); if (Number.isFinite(n)) setReplications(Math.max(2, Math.min(100, n))) }} />}</label>
-      <p className="muted">All three policies use the same replication indices, so the incident draws are identical and differences are paired.</p>
-      <button disabled={busy !== null || issues.length > 0} onClick={compare}>{busy === 'batch' ? 'Comparing…' : 'Compare the three policies'}</button>
+      <p className="muted">All policies use the same replication indices, so the incident draws are identical and differences are paired.</p>
+      <button disabled={busy !== null || issues.length > 0} onClick={compare}>{busy === 'batch' ? 'Comparing…' : 'Compare the policies'}</button>
       <h4>Resilience</h4>
       <p className="muted">Runs the variants (as modelled, without flooding closures, without helicopters, half the ground fleet, hospital nearest the demand lost) on the same replication indices and compares how the backlog of waiting people builds and clears.</p>
       <button disabled={busy !== null || issues.length > 0} onClick={resilienceRun}>{busy === 'batch' ? 'Running…' : 'Run the resilience comparison'}</button>
@@ -188,6 +188,7 @@ export default function MultimodalApp({ workspace, onWorkspace, view, onView, na
     {right === 'decisions' && (r ? <>
       <p className="muted">Each decision lists the best options the dispatcher compared (completion = when the persons reach a reception node). Only the first {Math.min(60, r.decisions.length)} are shown.</p>
       {r.decisions.slice(0, 60).map((d, i) => <details key={i}><summary>{hhmm(d.minute)} {d.incident}: {d.persons} persons by {d.chosen} ({d.consideredOptions} options checked)</summary>
+          {d.trigger && <p className="muted">Decided at an {d.trigger === 'epoch' ? 'epoch boundary' : d.trigger} after the request waited {Math.round(d.waited ?? 0)} min{d.urgency ? '; ranking: ' + d.urgency : ''}.</p>}
         <ol>{d.candidates.map((c, k) => <li key={k}>{c.label}: arrive {hhmm(c.pickup)}, complete {hhmm(c.completion)}</li>)}</ol></details>)}</> : <p className="muted">Run first.</p>)}
     {right === 'resilience' && (resilienceView ?? <p className="muted">Run the resilience comparison on the Run tab.</p>)}
     {right === 'compare' && (batch ? <>

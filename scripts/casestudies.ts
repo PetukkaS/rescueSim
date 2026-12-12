@@ -106,5 +106,23 @@ interface CascadiaOptionsLike { model?: Record<string, number>; trappedShare?: n
     '| Strategy | Found within the horizon (Wilson 95%) | Median minutes to detection (censored, 95% bootstrap) | Flight hours |\n|---|---|---|---|\n' + sums.map(x => '| ' + STRATEGY_LABEL[x.s] + ' | ' + est(x.sum.detectionRate, 100, '%') + ' | ' + est(x.sum.medianMinutes) + ' | ' + est(x.sum.flightHours) + ' |').join('\n') +
     '\n\nRuns that never detect the target are censored at the horizon, not treated as zero or dropped; a median that is "not reached" means fewer than half of the runs detected it. Cost: ' + f((Date.now() - t0) / (N * strategies.length), 0) + ' ms per search.\n\n## Limits\n\nThe target is one drifting object with leeway; crew action, engine power and sea-surface detection beyond the sensor model are not modelled. Not verified against real search outcomes.\n')
 }
+// E: adaptive coordination (v1.1): policy comparison on A, B, C5 and search retasking on D
+{
+  const POL: MmPolicy[] = ['earliest-completion', 'nearest-pickup', 'priority-batch', 'least-slack', 'direct-only']
+  const policyRows = (scn: MmScenario) => POL.map(p => ({ id: p, label: p, note: '', ...study(scn, p) })) as Row[]
+  const c5 = (() => { const s0 = cascadiaMultimodal(layer, land, { id: 'cascadia-c5' }); return { ...s0, outages: [...(s0.outages ?? []), ...s0.assets.filter(a => a.mode === 'air').map(a => ({ id: 'wx-' + a.id, label: 'weather', target: 'asset' as const, ref: a.id, from: 0, to: 360, cause: 'weather' as const }))] } })()
+  const cases: [string, MmScenario][] = [['A Baltic mass maritime rescue', balticMultimodal()], ['B Cascadia tsunami', cascadiaMultimodal(layer, land)], ['C5 Cascadia, helicopters grounded 6 h', c5]]
+  const rowsE = cases.map(([name, scn]) => [name, policyRows(scn)] as const)
+  results.E = rowsE
+  const sar = missingVessel()
+  const sarRows = [['Replanning on (as modelled)', sar], ['Replanning off (fixed first plan)', { ...sar, replan: false }]] as const
+  const sarSums = sarRows.map(([label, sc]) => [label, summarizeSar(runReplications(sc, 0, N, 'greedy-benefit'), 'greedy-benefit')] as const)
+  results.Esar = sarSums.map(([l, x]) => ({ label: l, detection: x.detectionRate, medianMinutes: x.medianMinutes }))
+  const est = (e: { value: number | null; low: number | null; high: number | null }, k = 1) => e.value === null ? 'not reached' : f(e.value * k) + (e.low !== null && e.high !== null ? ' (' + f(e.low * k) + ' to ' + f(e.high * k) + ')' : '')
+  writeFileSync(new URL('docs/case-studies/E-adaptive-coordination.md', root), header('Adaptive coordination (v1.1.0)', 'Policies compared on the same replications. **earliest-completion** and **nearest-pickup** decide the moment a request arrives (event-driven, first come first served). **priority-batch** and **least-slack** are rolling-horizon policies: requests wait for the next 10-minute epoch, then the most urgent is served first (by priority, or by remaining deadline slack). **direct-only** forbids transfer chains. Waiting for the epoch is a real cost and is included. Adaptive policies are not assumed to be better; read the paired change column.') +
+    rowsE.map(([name, rows]) => '## ' + name + '\n\n' + table(rows, 'earliest-completion')).join('\n') +
+    '\n## Search retasking (case D)\n\nStrategy greedy expected benefit, ' + N + ' replications. Replanning lets aircraft that return take new boxes from the updated probability map; off keeps the first allocation.\n\n| Variant | Found within the horizon (Wilson 95%) | Median minutes to detection (censored) |\n|---|---|---|\n' + sarSums.map(([l, x]) => '| ' + l + ' | ' + est(x.detectionRate, 100) + '% | ' + est(x.medianMinutes) + ' |').join('\n') +
+    '\n\n## Limits\n\nPolicies are myopic: each decision commits assets for the request being served and does not look ahead to later arrivals except through the epoch batch. Priorities and deadlines come from the scenario and are invented. A policy that wins here may lose under another fleet or demand pattern.\n')
+}
 writeFileSync(new URL('docs/case-studies/results.json', root), JSON.stringify(results))
 console.log('done')
