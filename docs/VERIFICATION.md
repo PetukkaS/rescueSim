@@ -6,8 +6,9 @@ Records of what was checked for each release. They are not a validation of the m
 
 - `npm test` 299 pass (5 new). Case study E (`docs/case-studies/E-adaptive-coordination.md`, 40 replications, paired seeds).
 - Result: **no demonstrated advantage for the rolling-horizon policies.** In case B priority-batch changed delivered share by +1.1 ± 1.6 points and least-slack by +0.6 ± 1.5; in C5 +1.1 ± 1.5 and +0.7 ± 1.4; in case A 0.0. All intervals include zero. They also lengthen the median time to 50% in B (9.4 and 9.5 h against 8.4 h for the runs that reached it, a comparison confounded by which runs reached it). The 10-minute wait for an epoch costs about as much as urgency ordering gains in these scenarios.
-- Direct-only equals the baseline in B and C5 because those scenarios have no transfer nodes.
+- Direct-only equals the baseline in B and C5 to the digit. The shelters are transfer nodes, so chains are enumerated; the likely reason is that none wins (not checked).
 - Search retasking (case D, greedy expected benefit): replanning on 80.0% found (Wilson 65.2 to 89.5), off 77.5% (62.5 to 87.7); identical median 96.1 min. Not distinguishable at 40 replications. That the medians are identical was not investigated further.
+- Review findings kept as caveats: (a) a closed base node blocks departures of the assets stationed there, so "nearest hospital out 24 h" in case B also removes the 5 ambulances based at that hospital; its -9.4 points is reception loss plus that. (b) Asset outages are checked at decision time, so "grounded 6 h" is enforced approximately (a sortie decided just before the window can still fly into it). (c) Hazard incidents are jittered around block centres; 0.7% of persons (5 replications) fall on water in the simplified coastline and become helicopter-only. (d) Incidents arriving in the last epoch before the horizon are dropped under batch policies; they could not be delivered by the horizon anyway.
 - Not tested: other fleets, demand patterns or epoch lengths; policies with forecasts.
 
 ## v1.0.0 flagship scenarios (12 December 2026)
