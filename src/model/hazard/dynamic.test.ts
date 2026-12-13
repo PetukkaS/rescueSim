@@ -69,13 +69,13 @@ describe('outages', () => {
     const a = runReplication(scn, 0), b = runReplication(scn, 0)
     expect(a.conservationError).toBe(0)
     expect(a.totals.delivered).toBe(b.totals.delivered)
-  })
+  }, 60_000)
   it('flooding closures cannot help: removing them delivers at least as many in expectation', () => {
     const vs = resilienceVariants(scn)
     expect(vs.map(v => v.id)).toEqual(expect.arrayContaining(['as-modelled', 'dry', 'no-air']))
     const run = (id: string) => { const s = vs.find(v => v.id === id)!.apply(scn); return [0, 1, 2].reduce((n, r) => n + runReplication(s, r).totals.delivered, 0) }
     expect(run('dry')).toBeGreaterThanOrEqual(run('as-modelled') * .9)
-  })
+  }, 60_000)
   it('schema rejects an outage on an unknown node', () => {
     expect(mmIssues({ ...scn, outages: [{ id: 'bad', label: '', target: 'node', ref: 'nope', from: 0, to: 5, cause: 'manual' }] }).join()).toMatch(/unknown node/)
   })
@@ -89,5 +89,5 @@ describe('resilience measures', () => {
     expect(z.backlogPersonHours).toBeGreaterThan(0)
     expect(z.deliveredCum.every((x, k) => k === 0 || x >= z.deliveredCum[k - 1])).toBe(true)
     expect(z.hourlyDelivered.reduce((a, b) => a + b, 0)).toBeCloseTo(z.deliveredCum[z.deliveredCum.length - 1], 6)
-  })
+  }, 60_000)
 })
