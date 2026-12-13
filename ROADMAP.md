@@ -1,5 +1,9 @@
 # Roadmap
 
+## Campaign v0.6.1 to v1.1.0
+
+Sequence: v0.6.1 stabilization (done), v0.7.0 environment and flight feasibility (done; real FMI/ERA5/Copernicus Marine data, terrain data and currents data deferred), v0.8.0 mixed-fleet optimization (done; simulator-in-the-loop mix search and crew or hoist rules deferred), v0.9.0 multimodal rescue (done; see CHANGELOG for deferrals), v0.10.0 dynamic hazards and resilience (done; hydrodynamic propagation, shaking damage and aftershocks deferred), v1.0.0 flagship case studies (release candidate built), v1.1.0 adaptive coordination. Progress is recorded in CHANGELOG.md and docs/VERIFICATION.md; anything deferred is listed there, not silently dropped.
+
 ## Milestones in progress
 
 - v0.3.0 Regional missions: done (see CHANGELOG).
@@ -7,13 +11,12 @@
 - v0.5.0 Continuous regional operations: done (see CHANGELOG).
 - v0.6.0 Base placement and fleet optimization: done (see CHANGELOG).
 
-Known v0.3 gaps: routes are straight great-circle legs that are rejected, not re-routed, when they cross an exclusion zone; aircraft burn, hoist and servicing figures are assumed; no automated browser tests in the repository yet.
+Known v0.3 gaps: routes are straight great-circle legs that are rejected, not re-routed, when they cross an exclusion zone; aircraft burn, hoist and servicing figures are assumed.
 
 ## Maintenance first
 
 - Move `actions/configure-pages`, `actions/upload-pages-artifact` and `actions/deploy-pages` to versions that run on a supported Node.js; the workflow warns about Node.js 20.
 - Independently review the v0.2.0 correction round and release-preparation changes.
-- Add automated browser tests to the repository.
 - Test in Firefox and Safari and on real phones and tablets.
 
 ## Next: time-dependent hazard

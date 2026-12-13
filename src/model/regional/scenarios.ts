@@ -224,10 +224,40 @@ export function cascadiaFlooded(): RegionalScenario {
     description: s.description + ' Alternative configuration: coastal bases, hospitals and the reception camp close 25 minutes after the earthquake.' }
 }
 
-export const REGIONAL_SCENARIOS = { baltic, wilderness, finland, 'cascadia-expanded': cascadia, 'cascadia-flooded': cascadiaFlooded } as const
+/**
+ * v0.7 demonstration: the Baltic emergency with a synthetic gridded wind field, a time-limited restricted polygon that routes must
+ * go around, an icing region that only icing-capable types may enter, and wind-driven performance degradation. Every environmental
+ * value here is synthetic; none is measured, forecast or reanalysis data.
+ */
+export function balticEnvironment(): RegionalScenario {
+  const b = baltic()
+  const nx = 5, ny = 4, south = 57.2, north = 61.2, west = 17, east = 27.8
+  const node = (f: (i: number, j: number) => number) => Array.from({ length: nx * ny }, (_, k) => f(Math.floor(k / nx), k % nx))
+  // A synthetic gale front moving east: wind from the west-north-west, strongest in the west at first.
+  const speed = (shift: number) => node((_i, j) => 12 + 14 * Math.max(0, 1 - Math.abs(j / (nx - 1) - shift) / .6))
+  const toward = (kn: number[], deg: number) => ({ east: kn.map(k => k * Math.sin(deg * Math.PI / 180)), north: kn.map(k => k * Math.cos(deg * Math.PI / 180)) })
+  const f0 = toward(speed(.2), 120), f1 = toward(speed(.8), 120)
+  const types = b.aircraftTypes.map(t => t.id === 'h145' ? { ...t, limits: { ...t.limits, icingCapable: false, maxIcingRisk: .3, maxCrosswindKnots: 35 } } : t)
+  return {
+    ...b, id: 'baltic-environment', name: 'Baltic emergency with environmental constraints', aircraftTypes: types,
+    description: 'The Baltic maritime emergency with a synthetic moving wind field, an icing region, a temporary restricted polygon with detour routing and wind-driven performance degradation. ' + FICTIONAL,
+    environment: {
+      ...b.environment, base: { ...b.environment.base, windKnots: 12 }, keyframes: [], exclusions: [{ id: 'poly', name: 'Fictional temporary restricted area', lat: 59.7, lon: 22.4, radiusKm: 0, reason: 'airspace', fromMinute: 0, toMinute: 360,
+        polygon: [{ lat: 59.55, lon: 22.0 }, { lat: 59.55, lon: 22.9 }, { lat: 59.95, lon: 22.9 }, { lat: 59.95, lon: 22.0 }] }],
+      zones: [...(b.environment.zones ?? []), { id: 'ice', name: 'Icing region (illustrative)', lat: 59.9, lon: 20.2, radiusKm: 45, fromMinute: 120, toMinute: 600, patch: { icingRisk: .8, temperatureC: -1, ceilingFt: 1500 } }],
+      fields: [{ id: 'gale', name: 'Synthetic gale front', source: { kind: 'synthetic', provider: 'RescueSim', dataset: 'balticEnvironment()', units: 'knots (components toward east and north)', processing: 'Analytic Gaussian-like front moving east, bilinear on a 5 x 4 grid', licence: 'Part of RescueSim (PolyForm Noncommercial 1.0.0)', note: 'Not measured, forecast or reanalysis data.' },
+        bounds: { south, north, west, east }, nx, ny, frames: [{ minute: 0, values: { windEastKn: f0.east, windNorthKn: f0.north } }, { minute: 480, values: { windEastKn: f1.east, windNorthKn: f1.north } }] }],
+      routing: { detours: true, marginKm: 5 }, enRouteLimits: true, degradation: true,
+    },
+    assumptions: [...b.assumptions.filter(a => !a.startsWith('Straight-line') && !a.startsWith('Fog')), 'Wind is a synthetic field; the icing region, the restricted polygon and all limits are assumed.',
+      'Routes go around the restricted polygon with a 5 km margin; they are planning aids, not approved navigation.', 'The H145 type is set not to fly in icing risk above 0.3 and not above 35 kt crosswind; the others may fly in icing.'],
+  }
+}
+
+export const REGIONAL_SCENARIOS = { baltic, wilderness, finland, 'baltic-environment': balticEnvironment, 'cascadia-expanded': cascadia, 'cascadia-flooded': cascadiaFlooded } as const
 export type RegionalId = keyof typeof REGIONAL_SCENARIOS
 export const REGIONAL_TITLES: Record<RegionalId, string> = {
-  baltic: 'Baltic Sea maritime emergency', wilderness: 'Nordic wilderness rescue', finland: 'Finnish regional rescue network',
+  baltic: 'Baltic Sea maritime emergency', 'baltic-environment': 'Baltic emergency with environmental constraints', wilderness: 'Nordic wilderness rescue', finland: 'Finnish regional rescue network',
   'cascadia-expanded': 'Expanded Cascadia disaster', 'cascadia-flooded': 'Expanded Cascadia, coastal facilities flooded',
 }
 

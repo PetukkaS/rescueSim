@@ -24,7 +24,8 @@ export default function Frame({ title, subtitle, nav, left, right, bottom, map, 
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => { onInsets(phone ? { left: 0, right: 0, top: 110, bottom: 90 } : { left: leftOpen ? leftWidth + 12 : 0, right: rightOpen ? rightWidth + 12 : 0, top: 100, bottom: bottom ? 150 : 30 }) },
     [phone, leftOpen, rightOpen, leftWidth, rightWidth, bottom !== undefined])
-  useEffect(() => { if (rightKey) setRightOpen(true) }, [rightKey])
+  // A new result opens the results panel; on a phone it replaces the setup sheet instead of stacking on it.
+  useEffect(() => { if (rightKey) { setRightOpen(true); if (phone) setLeftOpen(false) } }, [rightKey])
   const resizer = (side: 'left' | 'right') => {
     const value = side === 'left' ? leftWidth : rightWidth, set = side === 'left' ? setLeftWidth : setRightWidth, sign = side === 'left' ? 1 : -1
     return <div className="resizer" role="separator" tabIndex={0} aria-orientation="vertical" aria-label={'Resize ' + side + ' panel'} aria-valuenow={value}

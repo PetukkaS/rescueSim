@@ -8,7 +8,7 @@ import { scenarioEnvelope } from './model/validation'
 export const RESULT_SCHEMA = 2
 
 export const assumptions = [
-  'Educational model with illustrative aircraft, facilities, capacities, durations and medical probabilities. None are validated operational or clinical estimates.',
+  'Experimental research model with illustrative aircraft, facilities, capacities, durations and medical probabilities. None are validated operational or clinical estimates.',
   'Spherical great-circle flight, normalized full initial tank, distance-based cruise burn and fixed nominal hover burn at primary pickup. Loading on the ground burns no fuel.',
   'Reserve enforced on all flight legs and at pickup. At most one intermediate refuel per outbound and loaded section, then flight to the nearest fuel point and turnaround.',
   'Destination capacity is reserved at dispatch. Absent capacities, landing places and triage places are unlimited. Aircraft holding for a landing place burn no fuel.',

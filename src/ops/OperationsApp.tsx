@@ -207,7 +207,7 @@ export default function OperationsApp({ workspace, onWorkspace, view, onView, na
       comparePolicies: () => { const p: DispatchPolicyId[] = ['nearest', 'earliest-arrival', 'priority-weighted', 'coverage-preserving']; setPolicies(p); runMatrix(['demand'], p) },
       reserve: () => { const stressed = variantList.find(v => v.id === 'demand')!.apply(scn); runItems([{ label: 'No reserve', scn: stressed, policy: stressed.dispatch }, { label: 'One reserve aircraft per region', scn: withReserve(stressed, 1, 1), policy: withReserve(stressed, 1, 1).dispatch }]) }, setScn: edit, setTab: t2 => setLeft(t2 as LeftTab) }} /> : null}
     map={<MapView bounds={scn.bounds} layers={layers} toggles={toggles} fit={fit} insets={insets} />}
-    leftLabel="Setup" rightLabel="Dashboard" disclaimer="Fictional exercise on real geography. Demand, fleet and service times are assumptions. Not for operational planning."
+    leftLabel="Setup" rightLabel="Dashboard" disclaimer="Fictional exercise on real geography. Demand, fleet and service times are assumptions. Not validated for operations."
     help={<><h2>Regional operations</h2><p>Random demand arrives over days or weeks and a finite fleet answers it under crew, maintenance, fuel, weather and facility limits. One replication is one random week; replications give intervals. Playback replays the selected replication.</p>
       <ul><li><strong>Compare</strong> runs variants (a lost aircraft, more demand) and dispatch policies on the same replication indices, so differences are paired.</li><li>Response times count incidents still unanswered at the end as censored, not dropped.</li><li>Policies decide only from incidents that have already appeared.</li></ul></>} />
 }

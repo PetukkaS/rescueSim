@@ -390,7 +390,7 @@ i.key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; ve
 .segmented.sub { margin-left: .2rem; }
 .mode-select { max-width: 11rem; }
 .tabs { display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: .6rem; }
-.tabs button[aria-selected=true] { background: var(--accent, #257de0); color: #fff; }
+.tabs button[aria-selected=true] { background: var(--accent, #257de0); color: var(--accent-ink, #fff); }
 .panel-stack { display: grid; gap: .6rem; }
 .button-row { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
 .run-bar { position: sticky; bottom: 0; display: grid; gap: .4rem; padding: .6rem 0 .2rem; background: var(--glass-solid, #fff); z-index: 2; border-top: 1px solid var(--line, #d0d7de); margin-top: .8rem; }
@@ -414,3 +414,19 @@ tr[aria-selected=true] { background: rgba(37, 125, 224, .15); }
 .profile { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: .2rem; margin-top: .3rem; }
 .profile label { display: grid; font-size: .62rem; color: var(--muted); }
 .profile input { width: 100%; padding: .15rem; font-size: .72rem; }
+
+/* The guide must not cover the panel tabs it asks the visitor to use: dock it at the bottom of the map on tablets,
+   and above the bottom sheet on phones. Placed after the base rule so that it wins. */
+@media (max-width: 1099px) { .demo-guide { top: auto; bottom: calc(var(--gap) + 2.4rem); max-height: 40dvh; overflow: auto; } }
+@media (max-width: 759px) { .demo-guide { bottom: calc(62dvh + 2 * var(--gap)); max-height: calc(38dvh - 7rem); } }
+
+/* Scenario gallery */
+.gallery-page { min-height: 100vh; background: var(--glass-solid); color: var(--ink); }
+.gallery-top { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--grid); }
+.gallery-main { max-width: 70rem; margin: 0 auto; padding: 1rem; }
+.gallery-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); }
+.gallery-card { border: 1px solid var(--grid); border-radius: 8px; padding: .8rem 1rem; background: var(--glass-solid); }
+.gallery-card h2 { font-size: 1.05rem; margin: .1rem 0 .4rem; }
+.gallery-kind { margin: 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+a.button-link { display: inline-block; padding: .3rem .6rem; border: 1px solid var(--grid); border-radius: 6px; color: inherit; text-decoration: none; }
+a.button-link:hover, a.button-link:focus-visible { outline: 2px solid var(--accent, #257de0); }

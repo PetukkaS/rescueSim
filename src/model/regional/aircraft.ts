@@ -45,6 +45,21 @@ export interface AircraftType {
     icingCapable: boolean
     nightHoist: boolean
     maxSeaState: number
+    /**
+     * Optional envelope extensions. All are hard feasibility limits (the sortie is refused), unlike `degradation`, which only slows or
+     * burns more. Values are assumed for illustration and are not certified operating limits. Absent means no limit.
+     */
+    maxCrosswindKnots?: number
+    minTemperatureC?: number
+    maxTemperatureC?: number
+    /** Wind limit while hoisting (hover over the pickup). */
+    maxHoistWindKnots?: number
+    /** Highest pickup or landing-site elevation, metres. */
+    maxElevationM?: number
+    /** Highest icing-risk index (0..1) the aircraft may fly in. Absent: icingCapable ? 1 : 0, which keeps the earlier behaviour. */
+    maxIcingRisk?: number
+    /** Highest sea state in which the aircraft may transit over water (distinct from the hoist limit). */
+    maxSeaStateTransit?: number
   }
   /** Compatible facility classes the aircraft may land at; empty means all. */
   compatibleClasses: string[]

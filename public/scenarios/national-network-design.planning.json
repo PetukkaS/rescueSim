@@ -1,7 +1,7 @@
 {
  "app": "rescuesim",
  "kind": "planning",
- "schema": 5,
+ "schema": 6,
  "id": "network-design",
  "name": "National network design",
  "fictional": true,
